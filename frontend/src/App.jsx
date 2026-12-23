@@ -1,0 +1,100 @@
+import { Suspense, lazy, useState } from 'react';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useAuth } from './auth.jsx';
+import Footer from './components/Footer.jsx';
+import Header from './components/Header.jsx';
+import Admin from './pages/Admin.jsx';
+import { BlogList, BlogPost } from './pages/Blog.jsx';
+import Favorites from './pages/Favorites.jsx';
+import InfoPage from './pages/InfoPage.jsx';
+import MembershipDetail from './pages/MembershipDetail.jsx';
+import Memberships from './pages/Memberships.jsx';
+import Sidebar from './components/Sidebar.jsx';
+import Checkout from './pages/Checkout.jsx';
+import EventDetail from './pages/EventDetail.jsx';
+import HolderInfo from './pages/HolderInfo.jsx';
+import Home from './pages/Home.jsx';
+import Login from './pages/Login.jsx';
+import Register from './pages/Register.jsx';
+import SeatSelection from './pages/SeatSelection.jsx';
+import Tickets from './pages/Tickets.jsx';
+import Checkin from './pages/Checkin.jsx';
+import VnpayReturn from './pages/VnpayReturn.jsx';
+// The 3D page is heavy (three.js), so it is only loaded when the user opens it
+const View3D = lazy(() => import('./pages/View3D.jsx'));
+
+function ComingSoon({ title }) {
+  return (
+    <div>
+      <h1 className="text-2xl font-bold">{title}</h1>
+      <p className="mt-3 text-base text-muted dark:text-muted-night">Tính năng này sẽ được làm ở bước sau.</p>
+      <Link to="/" className="mt-4 inline-block text-base underline">Về trang chủ</Link>
+    </div>
+  );
+}
+
+// Page for logged-in users only; guests are redirected to the login page
+function RequireAuth({ children }) {
+  const { user, ready } = useAuth();
+  const location = useLocation();
+  if (!ready) return <p className="text-sm text-muted dark:text-muted-night">Đang tải…</p>;
+  if (!user) return <Navigate to="/dang-nhap" replace state={{ from: location.pathname + location.search }} />;
+  return children;
+}
+
+export default function App() {
+  const [collapsed, setCollapsed] = useState(false);   // collapse the sidebar (desktop)
+  const [drawerOpen, setDrawerOpen] = useState(false); // open the menu (mobile)
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const { pathname } = useLocation();
+
+  const toggleTheme = () => {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle('dark', next);
+    localStorage.setItem('theme', next ? 'dark' : 'light');
+  };
+
+  // 3D preview: full screen, without sidebar and header
+  if (/^\/su-kien\/[^/]+\/xem-thu$/.test(pathname)) {
+    return (
+      <Suspense fallback={<div className="fixed inset-0 z-50 flex items-center justify-center bg-black text-white">Đang tải cảnh 3D…</div>}>
+        <Routes><Route path="/su-kien/:key/xem-thu" element={<View3D />} /></Routes>
+      </Suspense>
+    );
+  }
+  // Login / register are shown on their own, without sidebar and header
+  if (pathname === '/dang-nhap') return <Login />;
+  if (pathname === '/dang-ky') return <Register />;
+
+  return (
+    <div className="min-h-screen md:flex">
+      <Sidebar collapsed={collapsed} drawerOpen={drawerOpen}
+        onToggleCollapse={() => setCollapsed((c) => !c)} onClose={() => setDrawerOpen(false)} />
+      <div className="min-w-0 flex-1">
+        <Header dark={dark} collapsed={collapsed} onMenu={() => setDrawerOpen(true)} onToggleTheme={toggleTheme} />
+        <main className="mx-auto max-w-[88rem] px-4 pb-12 pt-6 md:px-9">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/su-kien/:key" element={<EventDetail />} />
+            <Route path="/su-kien/:key/chon-ghe" element={<RequireAuth><SeatSelection /></RequireAuth>} />
+            <Route path="/thong-tin/:code" element={<RequireAuth><HolderInfo /></RequireAuth>} />
+            <Route path="/thanh-toan/vnpay" element={<RequireAuth><VnpayReturn /></RequireAuth>} />
+            <Route path="/thanh-toan/:code" element={<RequireAuth><Checkout /></RequireAuth>} />
+            <Route path="/soat-ve" element={<RequireAuth><Checkin /></RequireAuth>} />
+            <Route path="/yeu-thich" element={<RequireAuth><Favorites /></RequireAuth>} />
+            <Route path="/the-thanh-vien" element={<Memberships />} />
+            <Route path="/the-thanh-vien/:slug" element={<MembershipDetail />} />
+            <Route path="/blog" element={<BlogList />} />
+            <Route path="/blog/:slug" element={<BlogPost />} />
+            <Route path="/quan-tri" element={<RequireAuth><Admin /></RequireAuth>} />
+            <Route path="/ve-cua-toi" element={<RequireAuth><Tickets /></RequireAuth>} />
+            <Route path="/trang/:slug" element={<InfoPage />} />
+            <Route path="*" element={<ComingSoon title="Không tìm thấy trang" />} />
+          </Routes>
+        </main>
+        <Footer />
+      </div>
+    </div>
+  );
+}

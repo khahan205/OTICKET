@@ -1,0 +1,42 @@
+export const formatPrice = (n) => `${new Intl.NumberFormat('vi-VN').format(n)}đ`;
+
+// Times from MySQL as 'YYYY-MM-DD HH:MM:SS' (local time, no timezone)
+export const parseDT = (s) => new Date(String(s).replace(' ', 'T'));
+const pad = (n) => String(n).padStart(2, '0');
+const DAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+export function formatDate(s) {
+  const d = parseDT(s);
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+export function formatTime(s) {
+  const d = parseDT(s);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+export const formatDateTime = (s) => `${formatDate(s)} · ${formatTime(s)}`;
+// '19:00 - 23:59, 18 Tháng 10, 2027'
+export function formatShowTime(start, end) {
+  const d = parseDT(start);
+  const range = end ? `${formatTime(start)} - ${formatTime(end)}` : formatTime(start);
+  return `${range}, ${d.getDate()} Tháng ${d.getMonth() + 1}, ${d.getFullYear()}`;
+}
+// '18 Th 12'
+export const formatShortDate = (s) => { const d = parseDT(s); return `${d.getDate()} Th ${d.getMonth() + 1}`; };
+export const formatLongDateTime = (s) => `${DAYS[parseDT(s).getDay()]}, ${formatDate(s)} · ${formatTime(s)}`;
+
+export const CATEGORY_LABELS = {
+  pop: 'Pop', rock: 'Rock', edm: 'EDM', hiphop: 'Hip hop', indie: 'Indie',
+  classical: 'Cổ điển', jazz: 'Jazz', festival: 'Festival', other: 'Khác',
+};
+
+// Image file naming: put them in public/images/... named by slug (see README)
+export const posterSources = (e) => [e.poster_url, `/images/posters/${e.slug}.jpg`];
+export const bannerSources = (e) => [`/images/banners/${e.slug}.jpg`, ...posterSources(e)];
+export const artistSources = (a) => [a.image_url, `/images/artists/${a.slug}.jpg`];
+export const venueSources = (v) => [`/images/venues/venue-${v.id}.jpg`];
+
+// 600 seconds -> "10:00"
+export function formatCountdown(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+}

@@ -1,0 +1,1384 @@
+{
+ "_huong_dan": [
+  "File mô tả MỘT sự kiện + sơ đồ chỗ ngồi, dựng từ ảnh seatmap ban tổ chức công bố.",
+  "Mọi tọa độ \"polygon\", \"rect\", \"center\" là PIXEL đo trên ảnh image.file (mở ảnh bằng Paint/Photoshop, rê chuột để xem tọa độ).",
+  "image.origin = pixel ở giữa mép trước sân khấu; image.scale = số mét cho mỗi pixel (đo một vật biết kích thước, ví dụ sân khấu).",
+  "facing = hướng ghế nhìn (theo trục ảnh): [0,-1] nhìn lên (về sân khấu), [1,0] nhìn sang phải. Bỏ trống = [0,-1].",
+  "spacing = [khoảng cách 2 ghế cạnh nhau, khoảng cách 2 hàng] (mét). base/rise = độ cao hàng đầu, độ cao tăng mỗi hàng (mét).",
+  "Nạp vào database: cd backend && npm run import-layout -- ../database/layouts/<tên file>.json"
+ ],
+ "image": {
+  "file": "/images/events/anh-trai-vuot-ngan-chong-gai-2026-day-1-2/so-do.png",
+  "scale": 0.3,
+  "origin": [
+   317,
+   86
+  ]
+ },
+ "organizer": {
+  "slug": "yeah1",
+  "name": "YeaH1 Family",
+  "verified": true,
+  "logo_url": "/images/organizers/yeah1.png",
+  "description": "Hệ sinh thái giải trí và truyền thông, đơn vị sản xuất chương trình Anh Trai Vượt Ngàn Chông Gai."
+ },
+ "venue": {
+  "name": "KĐT Phú Long - Bình Trưng và The Global City",
+  "venue_type": "outdoor",
+  "city": "TP. Hồ Chí Minh",
+  "address_line": "Đường Đỗ Xuân Hợp, Phường Bình Trưng, Thành phố Hồ Chí Minh",
+  "description": "Khu đất trống ngoài trời, dựng sân khấu và khán đài tạm cho concert."
+ },
+ "stage": {
+  "rect": [
+   232,
+   43,
+   402,
+   86
+  ],
+  "height": 2.2,
+  "runways": [
+   {
+    "rect": [
+     313,
+     86,
+     321,
+     170
+    ]
+   }
+  ],
+  "platforms": [
+   {
+    "center": [
+     317,
+     170
+    ],
+    "size": 12,
+    "shape": "diamond"
+   }
+  ],
+  "features": [
+   {
+    "label": "FOH",
+    "rect": [
+     310,
+     274,
+     324,
+     331
+    ],
+    "height": 3
+   }
+  ],
+  "screen": {
+   "width": 34,
+   "height": 12
+  },
+  "lighting": "festival"
+ },
+ "event": {
+  "slug": "anh-trai-vuot-ngan-chong-gai-2026-day-1-2",
+  "title": "[CONCERT] Anh Trai Vượt Ngàn Chông Gai 2026 - Day 1 & Day 2",
+  "category": "pop",
+  "description": "Concert Anh Trai Vượt Ngàn Chông Gai với hai đêm diễn ngoài trời tại KĐT Phú Long - Bình Trưng và The Global City (TP. Hồ Chí Minh). Sân khấu chính hình chữ M, đường catwalk chạy thẳng ra giữa khu Hắc Mã và Bạch Mã.\n\nLưu ý: đây là dữ liệu demo của OTICKET. Ngày diễn được dời sang năm 2027 để thử các chức năng mua vé.",
+  "intro_images": [
+   "/images/events/anh-trai-vuot-ngan-chong-gai-2026-day-1-2/poster.jpg",
+   "/images/events/anh-trai-vuot-ngan-chong-gai-2026-day-1-2/so-do.png",
+   "/images/events/anh-trai-vuot-ngan-chong-gai-2026-day-1-2/quyen-loi.png"
+  ],
+  "poster_url": "/images/banners/anh-trai-vuot-ngan-chong-gai-2026-day-1-2.jpg",
+  "accent_color": "#F97316",
+  "is_featured": true,
+  "max_tickets_per_order": 4,
+  "allow_resale": true,
+  "resale_max_price_pct": 100,
+  "sale_starts_at": "2026-12-01 10:00:00",
+  "shows": [
+   {
+    "slug": "anh-trai-vuot-ngan-chong-gai-2026-day-1",
+    "title": "[CONCERT] Anh Trai Vượt Ngàn Chông Gai 2026 - Day 1",
+    "starts_at": "2027-10-17 19:00:00",
+    "ends_at": "2027-10-17 23:59:00"
+   },
+   {
+    "slug": "anh-trai-vuot-ngan-chong-gai-2026-day-2",
+    "title": "[CONCERT] Anh Trai Vượt Ngàn Chông Gai 2026 - Day 2",
+    "starts_at": "2027-10-18 19:00:00",
+    "ends_at": "2027-10-18 23:59:00"
+   }
+  ],
+  "artists": [
+   {
+    "slug": "duy-khanh-zhouzhou",
+    "name": "Duy Khánh ZhouZhou"
+   },
+   {
+    "slug": "jun-pham",
+    "name": "Jun Phạm"
+   },
+   {
+    "slug": "thanh-duy",
+    "name": "Thanh Duy"
+   }
+  ]
+ },
+ "tiers": [
+  {
+   "name": "Bạch Mã 1",
+   "price": 4000000,
+   "color": "#C9A88E",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu, túi vải"
+  },
+  {
+   "name": "Bạch Mã 2",
+   "price": 4000000,
+   "color": "#C9A88E",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu, túi vải"
+  },
+  {
+   "name": "Hắc Mã 1",
+   "price": 4000000,
+   "color": "#2E8B57",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu, túi vải"
+  },
+  {
+   "name": "Hắc Mã 2",
+   "price": 4000000,
+   "color": "#2E8B57",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu, túi vải"
+  },
+  {
+   "name": "Hỏa Tâm 1",
+   "price": 3000000,
+   "color": "#C2452D",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu"
+  },
+  {
+   "name": "Hỏa Tâm 2",
+   "price": 3000000,
+   "color": "#C2452D",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu"
+  },
+  {
+   "name": "Hỏa Lệnh 1",
+   "price": 2000000,
+   "color": "#E8792B",
+   "description": "Vòng tay, thẻ thông hành"
+  },
+  {
+   "name": "Hỏa Lệnh 2",
+   "price": 2000000,
+   "color": "#E8792B",
+   "description": "Vòng tay, thẻ thông hành"
+  },
+  {
+   "name": "Chiến Tướng 1",
+   "price": 1500000,
+   "color": "#2FA39A",
+   "description": "Vòng tay"
+  },
+  {
+   "name": "Chiến Tướng 2",
+   "price": 1500000,
+   "color": "#2FA39A",
+   "description": "Vòng tay"
+  },
+  {
+   "name": "Kỵ Sĩ 1",
+   "price": 1000000,
+   "color": "#3049B0",
+   "description": "Vòng tay"
+  },
+  {
+   "name": "Kỵ Sĩ 2",
+   "price": 1000000,
+   "color": "#3049B0",
+   "description": "Vòng tay"
+  },
+  {
+   "name": "S-VIP 1",
+   "price": 10000000,
+   "color": "#B5D334",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu, túi vải, hỏa lệnh, dịch vụ F&B (khu VIP Lounge)"
+  },
+  {
+   "name": "S-VIP 2",
+   "price": 10000000,
+   "color": "#B5D334",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu, túi vải, hỏa lệnh, dịch vụ F&B (khu VIP Lounge)"
+  },
+  {
+   "name": "Ngoại Ô 1",
+   "price": 3500000,
+   "color": "#A3195B",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu, túi vải"
+  },
+  {
+   "name": "Ngoại Ô 2",
+   "price": 3500000,
+   "color": "#A3195B",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu, túi vải"
+  },
+  {
+   "name": "Vĩnh Quy 1",
+   "price": 3000000,
+   "color": "#8E5BD6",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu"
+  },
+  {
+   "name": "Vĩnh Quy 2",
+   "price": 3000000,
+   "color": "#8E5BD6",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu"
+  },
+  {
+   "name": "Soạn Nhạc 1",
+   "price": 2500000,
+   "color": "#4A90E2",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu"
+  },
+  {
+   "name": "Soạn Nhạc 2",
+   "price": 2500000,
+   "color": "#4A90E2",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu"
+  },
+  {
+   "name": "Hoa Lửa 1",
+   "price": 2500000,
+   "color": "#3DAA6B",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu"
+  },
+  {
+   "name": "Hoa Lửa 2",
+   "price": 2500000,
+   "color": "#3DAA6B",
+   "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu"
+  },
+  {
+   "name": "Lâm Mạnh 1",
+   "price": 2000000,
+   "color": "#3A6FD8",
+   "description": "Vòng tay, thẻ thông hành"
+  },
+  {
+   "name": "Lâm Mạnh 2",
+   "price": 2000000,
+   "color": "#3A6FD8",
+   "description": "Vòng tay, thẻ thông hành"
+  },
+  {
+   "name": "Mỹ Nam 1",
+   "price": 2000000,
+   "color": "#24617F",
+   "description": "Vòng tay, thẻ thông hành"
+  },
+  {
+   "name": "Mỹ Nam 2",
+   "price": 2000000,
+   "color": "#24617F",
+   "description": "Vòng tay, thẻ thông hành"
+  },
+  {
+   "name": "Hỏa Lộc 1",
+   "price": 1500000,
+   "color": "#2C3C7A",
+   "description": "Vòng tay"
+  },
+  {
+   "name": "Hỏa Lộc 2",
+   "price": 1500000,
+   "color": "#2C3C7A",
+   "description": "Vòng tay"
+  },
+  {
+   "name": "Điện Ảnh 1 (Đặc biệt)",
+   "price": 1500000,
+   "color": "#F2D21B",
+   "description": "Vòng tay. Khu dành cho khách đi xe lăn"
+  },
+  {
+   "name": "Điện Ảnh 1",
+   "price": 1500000,
+   "color": "#F2A71B",
+   "description": "Vòng tay"
+  },
+  {
+   "name": "Điện Ảnh 2",
+   "price": 1500000,
+   "color": "#F2A71B",
+   "description": "Vòng tay"
+  },
+  {
+   "name": "Củi Lửa 1",
+   "price": 1000000,
+   "color": "#E9A23B",
+   "description": "Vòng tay"
+  },
+  {
+   "name": "Củi Lửa 2",
+   "price": 1000000,
+   "color": "#E9A23B",
+   "description": "Vòng tay"
+  }
+ ],
+ "sections": [
+  {
+   "code": "BM1",
+   "name": "Bạch Mã 1",
+   "kind": "standing",
+   "polygon": [
+    [
+     292,
+     154
+    ],
+    [
+     313,
+     154
+    ],
+    [
+     313,
+     180
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Bạch Mã 1"
+  },
+  {
+   "code": "BM2",
+   "name": "Bạch Mã 2",
+   "kind": "standing",
+   "polygon": [
+    [
+     321,
+     180
+    ],
+    [
+     321,
+     154
+    ],
+    [
+     342,
+     154
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Bạch Mã 2"
+  },
+  {
+   "code": "HM1",
+   "name": "Hắc Mã 1",
+   "kind": "standing",
+   "polygon": [
+    [
+     288,
+     114
+    ],
+    [
+     313,
+     114
+    ],
+    [
+     313,
+     150
+    ],
+    [
+     288,
+     150
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Hắc Mã 1"
+  },
+  {
+   "code": "HM2",
+   "name": "Hắc Mã 2",
+   "kind": "standing",
+   "polygon": [
+    [
+     346,
+     150
+    ],
+    [
+     321,
+     150
+    ],
+    [
+     321,
+     114
+    ],
+    [
+     346,
+     114
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Hắc Mã 2"
+  },
+  {
+   "code": "HT1",
+   "name": "Hỏa Tâm 1",
+   "kind": "standing",
+   "polygon": [
+    [
+     275,
+     134
+    ],
+    [
+     311,
+     182
+    ],
+    [
+     311,
+     241
+    ],
+    [
+     275,
+     241
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Hỏa Tâm 1"
+  },
+  {
+   "code": "HT2",
+   "name": "Hỏa Tâm 2",
+   "kind": "standing",
+   "polygon": [
+    [
+     359,
+     241
+    ],
+    [
+     323,
+     241
+    ],
+    [
+     323,
+     182
+    ],
+    [
+     359,
+     134
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Hỏa Tâm 2"
+  },
+  {
+   "code": "HLE1",
+   "name": "Hỏa Lệnh 1",
+   "kind": "standing",
+   "polygon": [
+    [
+     240,
+     116
+    ],
+    [
+     273,
+     114
+    ],
+    [
+     273,
+     241
+    ],
+    [
+     240,
+     241
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Hỏa Lệnh 1"
+  },
+  {
+   "code": "HLE2",
+   "name": "Hỏa Lệnh 2",
+   "kind": "standing",
+   "polygon": [
+    [
+     394,
+     241
+    ],
+    [
+     361,
+     241
+    ],
+    [
+     361,
+     114
+    ],
+    [
+     394,
+     116
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Hỏa Lệnh 2"
+  },
+  {
+   "code": "CT1",
+   "name": "Chiến Tướng 1",
+   "kind": "standing",
+   "polygon": [
+    [
+     207,
+     121
+    ],
+    [
+     238,
+     119
+    ],
+    [
+     238,
+     241
+    ],
+    [
+     207,
+     241
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Chiến Tướng 1"
+  },
+  {
+   "code": "CT2",
+   "name": "Chiến Tướng 2",
+   "kind": "standing",
+   "polygon": [
+    [
+     427,
+     241
+    ],
+    [
+     396,
+     241
+    ],
+    [
+     396,
+     119
+    ],
+    [
+     427,
+     121
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Chiến Tướng 2"
+  },
+  {
+   "code": "KS1",
+   "name": "Kỵ Sĩ 1",
+   "kind": "standing",
+   "polygon": [
+    [
+     174,
+     124
+    ],
+    [
+     205,
+     122
+    ],
+    [
+     205,
+     241
+    ],
+    [
+     174,
+     241
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Kỵ Sĩ 1"
+  },
+  {
+   "code": "KS2",
+   "name": "Kỵ Sĩ 2",
+   "kind": "standing",
+   "polygon": [
+    [
+     460,
+     241
+    ],
+    [
+     429,
+     241
+    ],
+    [
+     429,
+     122
+    ],
+    [
+     460,
+     124
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ],
+   "tier": "Kỵ Sĩ 2"
+  },
+  {
+   "code": "SVIP1",
+   "name": "S-VIP 1",
+   "kind": "seated",
+   "polygon": [
+    [
+     236,
+     319
+    ],
+    [
+     308,
+     319
+    ],
+    [
+     308,
+     331
+    ],
+    [
+     236,
+     331
+    ]
+   ],
+   "spacing": [
+    1,
+    1.3
+   ],
+   "base": 2.6,
+   "rise": 0.3,
+   "tier": "S-VIP 1"
+  },
+  {
+   "code": "SVIP2",
+   "name": "S-VIP 2",
+   "kind": "seated",
+   "polygon": [
+    [
+     398,
+     331
+    ],
+    [
+     326,
+     331
+    ],
+    [
+     326,
+     319
+    ],
+    [
+     398,
+     319
+    ]
+   ],
+   "spacing": [
+    1,
+    1.3
+   ],
+   "base": 2.6,
+   "rise": 0.3,
+   "tier": "S-VIP 2"
+  },
+  {
+   "code": "NO1",
+   "name": "Ngoại Ô 1",
+   "kind": "seated",
+   "polygon": [
+    [
+     210,
+     274
+    ],
+    [
+     308,
+     274
+    ],
+    [
+     308,
+     316
+    ],
+    [
+     236,
+     316
+    ],
+    [
+     236,
+     308
+    ],
+    [
+     229,
+     308
+    ],
+    [
+     229,
+     300
+    ],
+    [
+     222,
+     300
+    ],
+    [
+     222,
+     291
+    ],
+    [
+     215,
+     291
+    ],
+    [
+     215,
+     282
+    ],
+    [
+     210,
+     282
+    ]
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 0.3,
+   "rise": 0.15,
+   "tier": "Ngoại Ô 1"
+  },
+  {
+   "code": "NO2",
+   "name": "Ngoại Ô 2",
+   "kind": "seated",
+   "polygon": [
+    [
+     424,
+     282
+    ],
+    [
+     419,
+     282
+    ],
+    [
+     419,
+     291
+    ],
+    [
+     412,
+     291
+    ],
+    [
+     412,
+     300
+    ],
+    [
+     405,
+     300
+    ],
+    [
+     405,
+     308
+    ],
+    [
+     398,
+     308
+    ],
+    [
+     398,
+     316
+    ],
+    [
+     326,
+     316
+    ],
+    [
+     326,
+     274
+    ],
+    [
+     424,
+     274
+    ]
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 0.3,
+   "rise": 0.15,
+   "tier": "Ngoại Ô 2"
+  },
+  {
+   "code": "VQ1",
+   "name": "Vĩnh Quy 1",
+   "kind": "seated",
+   "polygon": [
+    [
+     236,
+     336
+    ],
+    [
+     315,
+     336
+    ],
+    [
+     315,
+     366
+    ],
+    [
+     236,
+     366
+    ]
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 3.3,
+   "rise": 0.25,
+   "tier": "Vĩnh Quy 1"
+  },
+  {
+   "code": "VQ2",
+   "name": "Vĩnh Quy 2",
+   "kind": "seated",
+   "polygon": [
+    [
+     398,
+     366
+    ],
+    [
+     319,
+     366
+    ],
+    [
+     319,
+     336
+    ],
+    [
+     398,
+     336
+    ]
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 3.3,
+   "rise": 0.25,
+   "tier": "Vĩnh Quy 2"
+  },
+  {
+   "code": "SN1",
+   "name": "Soạn Nhạc 1",
+   "kind": "seated",
+   "polygon": [
+    [
+     210,
+     369
+    ],
+    [
+     315,
+     369
+    ],
+    [
+     315,
+     401
+    ],
+    [
+     210,
+     401
+    ]
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 5.9,
+   "rise": 0.25,
+   "tier": "Soạn Nhạc 1"
+  },
+  {
+   "code": "SN2",
+   "name": "Soạn Nhạc 2",
+   "kind": "seated",
+   "polygon": [
+    [
+     424,
+     401
+    ],
+    [
+     319,
+     401
+    ],
+    [
+     319,
+     369
+    ],
+    [
+     424,
+     369
+    ]
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 5.9,
+   "rise": 0.25,
+   "tier": "Soạn Nhạc 2"
+  },
+  {
+   "code": "HLU1",
+   "name": "Hoa Lửa 1",
+   "kind": "seated",
+   "polygon": [
+    [
+     152,
+     239
+    ],
+    [
+     209,
+     324
+    ],
+    [
+     196,
+     332
+    ],
+    [
+     139,
+     247
+    ]
+   ],
+   "facing": [
+    0.833,
+    -0.559
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 0.6,
+   "rise": 0.3,
+   "tier": "Hoa Lửa 1"
+  },
+  {
+   "code": "HLU2",
+   "name": "Hoa Lửa 2",
+   "kind": "seated",
+   "polygon": [
+    [
+     495,
+     247
+    ],
+    [
+     438,
+     332
+    ],
+    [
+     425,
+     324
+    ],
+    [
+     482,
+     239
+    ]
+   ],
+   "facing": [
+    -0.833,
+    -0.559
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 0.6,
+   "rise": 0.3,
+   "tier": "Hoa Lửa 2"
+  },
+  {
+   "code": "LM1",
+   "name": "Lâm Mạnh 1",
+   "kind": "seated",
+   "polygon": [
+    [
+     210,
+     404
+    ],
+    [
+     315,
+     404
+    ],
+    [
+     315,
+     434
+    ],
+    [
+     210,
+     434
+    ]
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 8.7,
+   "rise": 0.25,
+   "tier": "Lâm Mạnh 1"
+  },
+  {
+   "code": "LM2",
+   "name": "Lâm Mạnh 2",
+   "kind": "seated",
+   "polygon": [
+    [
+     424,
+     434
+    ],
+    [
+     319,
+     434
+    ],
+    [
+     319,
+     404
+    ],
+    [
+     424,
+     404
+    ]
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 8.7,
+   "rise": 0.25,
+   "tier": "Lâm Mạnh 2"
+  },
+  {
+   "code": "MN1",
+   "name": "Mỹ Nam 1",
+   "kind": "seated",
+   "polygon": [
+    [
+     138,
+     249
+    ],
+    [
+     195,
+     334
+    ],
+    [
+     159,
+     359
+    ],
+    [
+     102,
+     274
+    ]
+   ],
+   "facing": [
+    0.833,
+    -0.559
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 2.4,
+   "rise": 0.3,
+   "tier": "Mỹ Nam 1"
+  },
+  {
+   "code": "MN2",
+   "name": "Mỹ Nam 2",
+   "kind": "seated",
+   "polygon": [
+    [
+     532,
+     274
+    ],
+    [
+     475,
+     359
+    ],
+    [
+     439,
+     334
+    ],
+    [
+     496,
+     249
+    ]
+   ],
+   "facing": [
+    -0.833,
+    -0.559
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 2.4,
+   "rise": 0.3,
+   "tier": "Mỹ Nam 2"
+  },
+  {
+   "code": "HLO1",
+   "name": "Hỏa Lộc 1",
+   "kind": "seated",
+   "polygon": [
+    [
+     254,
+     437
+    ],
+    [
+     315,
+     437
+    ],
+    [
+     315,
+     463
+    ],
+    [
+     254,
+     463
+    ]
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 11.3,
+   "rise": 0.25,
+   "tier": "Hỏa Lộc 1"
+  },
+  {
+   "code": "HLO2",
+   "name": "Hỏa Lộc 2",
+   "kind": "seated",
+   "polygon": [
+    [
+     380,
+     463
+    ],
+    [
+     319,
+     463
+    ],
+    [
+     319,
+     437
+    ],
+    [
+     380,
+     437
+    ]
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 11.3,
+   "rise": 0.25,
+   "tier": "Hỏa Lộc 2"
+  },
+  {
+   "code": "DAS",
+   "name": "Điện Ảnh 1 (Đặc biệt)",
+   "kind": "seated",
+   "polygon": [
+    [
+     127,
+     133
+    ],
+    [
+     154,
+     133
+    ],
+    [
+     154,
+     145
+    ],
+    [
+     127,
+     145
+    ]
+   ],
+   "facing": [
+    1,
+    0
+   ],
+   "spacing": [
+    1.2,
+    1.5
+   ],
+   "base": 0.6,
+   "rise": 0,
+   "tier": "Điện Ảnh 1 (Đặc biệt)"
+  },
+  {
+   "code": "DA1",
+   "name": "Điện Ảnh 1",
+   "kind": "seated",
+   "polygon": [
+    [
+     127,
+     147
+    ],
+    [
+     154,
+     147
+    ],
+    [
+     154,
+     236
+    ],
+    [
+     127,
+     236
+    ]
+   ],
+   "facing": [
+    1,
+    0
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 0.6,
+   "rise": 0.35,
+   "tier": "Điện Ảnh 1"
+  },
+  {
+   "code": "DA2",
+   "name": "Điện Ảnh 2",
+   "kind": "seated",
+   "polygon": [
+    [
+     507,
+     236
+    ],
+    [
+     480,
+     236
+    ],
+    [
+     480,
+     147
+    ],
+    [
+     507,
+     147
+    ]
+   ],
+   "facing": [
+    -1,
+    0
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 0.6,
+   "rise": 0.35,
+   "tier": "Điện Ảnh 2"
+  },
+  {
+   "code": "CL1",
+   "name": "Củi Lửa 1",
+   "kind": "seated",
+   "polygon": [
+    [
+     99,
+     133
+    ],
+    [
+     125,
+     133
+    ],
+    [
+     125,
+     236
+    ],
+    [
+     99,
+     236
+    ]
+   ],
+   "facing": [
+    1,
+    0
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 3.6,
+   "rise": 0.35,
+   "tier": "Củi Lửa 1"
+  },
+  {
+   "code": "CL2",
+   "name": "Củi Lửa 2",
+   "kind": "seated",
+   "polygon": [
+    [
+     535,
+     236
+    ],
+    [
+     509,
+     236
+    ],
+    [
+     509,
+     133
+    ],
+    [
+     535,
+     133
+    ]
+   ],
+   "facing": [
+    -1,
+    0
+   ],
+   "spacing": [
+    0.55,
+    0.9
+   ],
+   "base": 3.6,
+   "rise": 0.35,
+   "tier": "Củi Lửa 2"
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+# Run OTICKET on a server (VPS) with Docker:
+#   1. Copy backend/.env.example to .env (next to this file) and fill in the values
+#   2. docker compose up -d --build
+#   3. Put Nginx / Caddy / Cloudflare in front for HTTPS, pointing to port 3000
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Cần DB_ROOT_PASSWORD trong .env}
+      MYSQL_DATABASE: oticket
+      MYSQL_USER: ${DB_USER:-oticket}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Cần DB_PASSWORD trong .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - db-data:/var/lib/mysql
+      # First run: create tables + demo data
+      - ./database/oticket_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/oticket_seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: oticket
+      DB_USER: ${DB_USER:-oticket}
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
