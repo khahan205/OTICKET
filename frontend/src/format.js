@@ -31,7 +31,7 @@ export const CATEGORY_LABELS = {
 
 // Image file naming: put them in public/images/... named by slug (see README)
 // Shared image for events without their own poster/banner. Replace the file (or change this path) to use another image.
-export const DEFAULT_EVENT_IMAGE = '/images/default-event.svg';
+export const DEFAULT_EVENT_IMAGE = '/images/default-event.gif';
 export const posterSources = (e) => [e.poster_url, `/images/posters/${e.slug}.jpg`, DEFAULT_EVENT_IMAGE];
 export const bannerSources = (e) => [`/images/banners/${e.slug}.jpg`, e.poster_url, `/images/posters/${e.slug}.jpg`, DEFAULT_EVENT_IMAGE];
 export const artistSources = (a) => [a.image_url, `/images/artists/${a.slug}.jpg`];

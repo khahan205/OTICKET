@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DEFAULT_EVENT_IMAGE } from '../format.js';
 
 // Per-event gradient color, based on a seed string (slug)
 function angleOf(seed) {
@@ -27,7 +28,7 @@ export default function Img({ sources = [], seed = '', alt = '', className = '' 
   return (
     <div className={`relative overflow-hidden bg-neutral-200 dark:bg-night-line ${className}`}>
       <img src={url} alt={alt} loading="lazy" onError={() => setI((n) => n + 1)}
-        className="absolute inset-0 h-full w-full object-cover" />
+        className={`absolute inset-0 h-full w-full object-cover ${url === DEFAULT_EVENT_IMAGE ? '[image-rendering:pixelated]' : ''}`} />
     </div>
   );
 }
