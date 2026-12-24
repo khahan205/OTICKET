@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pool } from '../src/db.js';
 import { withTx } from '../src/http.js';
-import { fillPolygon, pxToM, stageToMeters } from '../src/layout.js';
+import { fillPolygon, gridSeats, pxToM, stageToMeters } from '../src/layout.js';
 import { migrate } from '../src/migrate.js';
 
 const file = process.argv[2];
@@ -30,7 +30,7 @@ function check() {
     if (codes.has(s.code)) throw new Error(`Trùng mã khu: ${s.code}`);
     codes.add(s.code);
     if (!tierNames.has(s.tier)) throw new Error(`Khu ${s.code} dùng hạng vé "${s.tier}" nhưng không có trong "tiers"`);
-    if (!Array.isArray(s.polygon) || s.polygon.length < 3) throw new Error(`Khu ${s.code} cần đa giác ít nhất 3 điểm`);
+    if (!s.grid && (!Array.isArray(s.polygon) || s.polygon.length < 3)) throw new Error(`Khu ${s.code} cần đa giác ít nhất 3 điểm (hoặc "grid")`);
     const mode = assignmentOf(s);
     if (!ASSIGNMENTS.includes(mode)) throw new Error(`Khu ${s.code}: "assignment" phải là ${ASSIGNMENTS.join(' / ')}`);
   }
@@ -40,6 +40,11 @@ function check() {
 // Generate seats for every section (nothing written yet) and print the counts for checking
 function buildSections() {
   return L.sections.map((s, i) => {
+    // Fixed grid (meters): exact rows / seats per row / numbering direction instead of filling a polygon
+    if (s.grid) {
+      const { seats, outline } = gridSeats(s.grid, s.kind);
+      return { ...s, sort: i + 1, outline, facing: s.facing || [0, -1], seats };
+    }
     const outline = s.polygon.map((p) => pxToM(p, L.image));
     const facing = s.facing || [0, -1];
     const seats = fillPolygon(outline, {
@@ -155,7 +160,9 @@ async function main() {
         await conn.query(
           `INSERT INTO event_sections (event_id, section_id, tier_id, zone_code, zone_name, label_pattern, seat_assignment, sort_order)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [eventId, s.id, tierId[s.tier], s.code, s.name, pattern, assignmentOf(s), s.sort]);
-        const label = (r) => pattern.replaceAll('{zone}', s.code).replaceAll('{row}', r.row_label).replaceAll('{seat}', r.seat_number);
+        // seat_pad: zero-pad seat numbers in labels (2 -> "A01")
+        const seatNo = (n) => String(n).padStart(s.seat_pad || 0, '0');
+        const label = (r) => pattern.replaceAll('{zone}', s.code).replaceAll('{row}', r.row_label).replaceAll('{seat}', seatNo(r.seat_number));
         await conn.query('INSERT INTO event_seats (event_id, seat_id, tier_id, seat_label) VALUES ?',
           [s.seatIds.map((r) => [eventId, r.id, tierId[s.tier], label(r)])]);
       }

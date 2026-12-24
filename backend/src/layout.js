@@ -76,6 +76,24 @@ export function fillPolygon(poly, { kind, facing = [0, -1], seatPitch, rowPitch,
   return seats;
 }
 
+// Fixed seat grid (meters). grid = { rows, cols, x0, dx, y0, dy, base?, rise? }
+// Seat c of row r sits at x = x0 + c * dx, y = y0 + r * dy, z = base + r * rise. A negative dx numbers seats right-to-left,
+// e.g. starting from a center aisle and counting outward on the left-hand block. Returns the seats and a rectangle outline.
+export function gridSeats(grid, kind = 'seated') {
+  const { rows, cols, x0, dx, y0, dy, base = 0, rise = 0 } = grid;
+  const seats = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      seats.push({ row_label: rowLabel(r, kind), seat_number: c + 1, x: round2(x0 + c * dx), y: round2(y0 + r * dy), z: round2(base + r * rise) });
+    }
+  }
+  const xs = seats.map((s) => s.x), ys = seats.map((s) => s.y);
+  const pad = Math.abs(dx) / 2 + 0.2, padY = Math.abs(dy) / 2 + 0.2;
+  const [minX, maxX, minY, maxY] = [Math.min(...xs) - pad, Math.max(...xs) + pad, Math.min(...ys) - padY, Math.max(...ys) + padY];
+  const outline = [[minX, minY], [maxX, minY], [maxX, maxY], [minX, maxY]].map(([x, y]) => [round2(x), round2(y)]);
+  return { seats, outline };
+}
+
 // Convert the stage part of a layout file (pixels) to meters for events.stage_layout
 export function stageToMeters(stage, image) {
   const rect = (r) => {

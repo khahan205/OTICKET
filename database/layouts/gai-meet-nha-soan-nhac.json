@@ -1,0 +1,66 @@
+{
+  "_huong_dan": [
+    "Sơ đồ toàn ghế ngồi, nhập bằng lưới ghế cố định (grid, đơn vị mét) thay cho đa giác đo trên ảnh.",
+    "grid: rows = số hàng (A, B, C...), cols = số ghế mỗi hàng, x0/y0 = vị trí ghế số 1 của hàng A, dx/dy = khoảng cách ghế / hàng.",
+    "dx âm = đánh số từ phải sang trái (khu bên trái: ghế 01 sát lối đi giữa, số tăng dần ra mép ngoài).",
+    "seat_pad = 2: số ghế có 2 chữ số (A01, A02...).",
+    "Nạp vào database: cd backend && npm run import-layout -- ../database/layouts/gai-meet-nha-soan-nhac.json"
+  ],
+  "image": { "file": "/images/events/gai-meet-nha-soan-nhac/so-do.jpg", "scale": 1, "origin": [0, 0] },
+  "organizer": {
+    "slug": "yeah1",
+    "name": "YeaH1 Family",
+    "verified": true,
+    "logo_url": "/images/organizers/yeah1.png",
+    "description": "Hệ sinh thái giải trí và truyền thông, đơn vị sản xuất chương trình Anh Trai Vượt Ngàn Chông Gai."
+  },
+  "venue": {
+    "name": "The Ants Studio",
+    "venue_type": "theater",
+    "city": "TP. Hồ Chí Minh",
+    "address_line": "03 Đ. Đông Tây 01, Phường Bình Trưng, TP Hồ Chí Minh",
+    "description": "Studio trong nhà, toàn bộ khán phòng là ghế ngồi."
+  },
+  "stage": { "rect": [-7, -6, 7, 0], "height": 1, "lighting": "theater" },
+  "event": {
+    "slug": "gai-meet-nha-soan-nhac",
+    "title": "[FAN MEETING] GAI MEET – Nhà Soạn Nhạc",
+    "category": "pop",
+    "description": "GAI MEET – Fan Meeting Nhà Soạn Nhạc do YeaH1 và 1Production tổ chức tại The Ants Studio (03 Đ. Đông Tây 01, Phường Bình Trưng, TP Hồ Chí Minh).\n\nSơ đồ toàn ghế ngồi gồm 4 khu: VIP 1, VIP 2 (sát sân khấu) và GAI 1, GAI 2 (phía sau). Mỗi khu có 16 hàng từ A đến P, mỗi hàng 16 ghế; ghế số 01 nằm sát lối đi giữa, số ghế tăng dần ra mép ngoài.\n\nQuyền lợi hạng VIP: thẻ thông hành (random Anh Tài), poster, selfie card (random Anh Tài), Hi-Bye, Photo Group (random 25 người, 5 Gai Con mỗi lượt).\nQuyền lợi hạng GAI: thẻ thông hành (random Anh Tài), poster, Hi-Bye (random 50 người), Photo Group (random 10 người).\n\nLưu ý: đây là dữ liệu demo của OTICKET. Ngày diễn gốc là 13/12/2026, được dời sang 13/12/2027 để thử các chức năng mua vé.",
+    "intro_images": [
+      "/images/events/gai-meet-nha-soan-nhac/poster.jpg",
+      "/images/events/gai-meet-nha-soan-nhac/so-do.jpg",
+      "/images/events/gai-meet-nha-soan-nhac/quyen-loi.jpg"
+    ],
+    "poster_url": "/images/events/gai-meet-nha-soan-nhac/poster.jpg",
+    "accent_color": "#B3261E",
+    "sale_starts_at": "2026-12-20 10:00:00",
+    "status": "on_sale",
+    "max_tickets_per_order": 4,
+    "allow_resale": true,
+    "resale_max_price_pct": 100,
+    "is_featured": true,
+    "artists": [
+      { "name": "Nhà Soạn Nhạc", "slug": "nha-soan-nhac", "genre": "Pop", "bio": "Nhóm Anh Tài của chương trình Anh Trai Vượt Ngàn Chông Gai." }
+    ],
+    "shows": [
+      { "slug": "gai-meet-nha-soan-nhac", "starts_at": "2027-12-13 19:00:00", "ends_at": "2027-12-13 22:00:00", "doors_open_at": "2027-12-13 17:30:00" }
+    ]
+  },
+  "tiers": [
+    { "name": "VIP", "price": 2000000, "color": "#B3261E",
+      "description": "Thẻ thông hành (random Anh Tài), Poster, Selfie Card (random Anh Tài), Hi-Bye, Photo Group (random 25, 5 Gai Con/lượt)" },
+    { "name": "GAI", "price": 1500000, "color": "#E8A317",
+      "description": "Thẻ thông hành (random Anh Tài), Poster, Hi-Bye (random 50), Photo Group (random 10, 5 Gai Con/lượt)" }
+  ],
+  "sections": [
+    { "code": "VIP1", "name": "VIP 1", "kind": "seated", "tier": "VIP", "label": "VIP 1 · {row}{seat}", "seat_pad": 2,
+      "grid": { "rows": 16, "cols": 16, "x0": -1.08, "dx": -0.55, "y0": 3, "dy": 0.9 } },
+    { "code": "VIP2", "name": "VIP 2", "kind": "seated", "tier": "VIP", "label": "VIP 2 · {row}{seat}", "seat_pad": 2,
+      "grid": { "rows": 16, "cols": 16, "x0": 1.08, "dx": 0.55, "y0": 3, "dy": 0.9 } },
+    { "code": "GAI1", "name": "GAI 1", "kind": "seated", "tier": "GAI", "label": "GAI 1 · {row}{seat}", "seat_pad": 2,
+      "grid": { "rows": 16, "cols": 16, "x0": -1.08, "dx": -0.55, "y0": 18.6, "dy": 0.9, "base": 0.3, "rise": 0.15 } },
+    { "code": "GAI2", "name": "GAI 2", "kind": "seated", "tier": "GAI", "label": "GAI 2 · {row}{seat}", "seat_pad": 2,
+      "grid": { "rows": 16, "cols": 16, "x0": 1.08, "dx": 0.55, "y0": 18.6, "dy": 0.9, "base": 0.3, "rise": 0.15 } }
+  ]
+}
