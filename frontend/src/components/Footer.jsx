@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { INFO_GROUPS, SITE } from '../site.js';
 import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
+import { tx } from '../i18n.jsx';
 
 const SOCIAL = [
   { key: 'facebook', label: 'Facebook' },
@@ -28,7 +29,7 @@ export default function Footer() {
             <p className="flex items-center gap-2 text-sm text-muted dark:text-muted-night"><Icon name="mail" className="h-4 w-4" /> {SITE.email}</p>
           </div>
           <div>
-            <p className={head}>Văn phòng</p>
+            <p className={head}>{tx('Văn phòng')}</p>
             <p className="flex items-start gap-2 text-sm text-muted dark:text-muted-night"><Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0" /> {SITE.address}</p>
           </div>
         </div>
@@ -46,15 +47,15 @@ export default function Footer() {
       <div className="border-t border-neutral-200 dark:border-night-line">
         <div className="mx-auto flex max-w-[88rem] flex-col gap-6 px-4 py-8 md:flex-row md:items-center md:justify-between md:px-9">
           <div>
-            <Link to="/" aria-label="OTICKET, về trang chủ" className="text-3xl"><Logo /></Link>
+            <Link to="/" aria-label={tx('OTICKET, về trang chủ')} className="text-3xl"><Logo /></Link>
             <p className="mt-2 max-w-md text-sm text-muted dark:text-muted-night">{SITE.tagline}</p>
-            <p className="mt-1 text-sm text-muted dark:text-muted-night">© {SITE.since} {SITE.company}. Thanh toán trên trang là mô phỏng, không trừ tiền thật.</p>
+            <p className="mt-1 text-sm text-muted dark:text-muted-night">© {SITE.since} {SITE.company}{tx('. Thanh toán trên trang là mô phỏng, không trừ tiền thật.')}</p>
           </div>
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap gap-2 text-xs font-semibold">
-              <span className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1.5 dark:border-night-line"><Icon name="shield" className="h-4 w-4 text-brand" /> Vé chính chủ</span>
-              <span className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1.5 dark:border-night-line"><Icon name="cube" className="h-4 w-4 text-brand" /> Xem thử 3D</span>
-              <span className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1.5 dark:border-night-line"><Icon name="repeat" className="h-4 w-4 text-brand" /> Bán lại minh bạch</span>
+              <span className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1.5 dark:border-night-line"><Icon name="shield" className="h-4 w-4 text-brand" /> {tx('Vé chính chủ')}</span>
+              <span className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1.5 dark:border-night-line"><Icon name="cube" className="h-4 w-4 text-brand" /> {tx('Xem thử 3D')}</span>
+              <span className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1.5 dark:border-night-line"><Icon name="repeat" className="h-4 w-4 text-brand" /> {tx('Bán lại minh bạch')}</span>
             </div>
             {socials.length > 0 && (
               <div className="flex gap-2">

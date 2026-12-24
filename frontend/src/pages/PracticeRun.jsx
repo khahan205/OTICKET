@@ -12,13 +12,14 @@ import { formatCountdown, formatDateTime, formatPrice, posterSources } from '../
 import { DIFFICULTY, GRADE_STYLE, formatDuration, gradeRun, savePractice } from '../lib/rush.js';
 import useCountdown from '../useCountdown.js';
 import SeatSelection from './SeatSelection.jsx';
+import { tx, tmap } from '../i18n.jsx';
 
 const card = 'rounded-2xl border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface';
-const METHODS = [
+const METHODS = tmap([
   { code: 'card', label: 'Thẻ ngân hàng' },
   { code: 'ewallet', label: 'Ví điện tử' },
   { code: 'bank_transfer', label: 'Chuyển khoản (QR)' },
-];
+]);
 const ORDER = ['easy', 'normal', 'hard', 'insane'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -87,12 +88,12 @@ export default function PracticeRun() {
     difficulty,
     onEnterSelect: () => { t.current.select = now(); },
     onHold: (s) => { t.current.hold = now(); setSel(s); setStage('holder'); },
-    onFail: (_why, lost) => finish(false, { reason: 'Hết thời gian chọn ghế', lost }),
+    onFail: (_why, lost) => finish(false, { reason: tx('Hết thời gian chọn ghế'), lost }),
     onQuit: () => setStage('setup'),
   }), [show, difficulty]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (error) return <p role="alert" className="text-base">{error}. <Link to="/luyen-san-ve" className="underline">Quay lại</Link></p>;
-  if (!ev) return <p className="text-sm text-muted dark:text-muted-night">Đang tải sự kiện…</p>;
+  if (error) return <p role="alert" className="text-base">{error}. <Link to="/luyen-san-ve" className="underline">{tx('Quay lại')}</Link></p>;
+  if (!ev) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải sự kiện…')}</p>;
 
   if (stage === 'rush') return <SeatSelection key={attempt} practice={practice} />;
   if (stage === 'holder' || stage === 'pay') {
@@ -101,7 +102,7 @@ export default function PracticeRun() {
         onInfo={() => { t.current.info = now(); setStage('pay'); }}
         onRetry={() => { t.current.retries += 1; }}
         onPaid={() => finish(true)}
-        onExpire={() => finish(false, { reason: 'Hết thời gian giữ chỗ' })}
+        onExpire={() => finish(false, { reason: tx('Hết thời gian giữ chỗ') })}
         onQuit={() => setStage('setup')} />
     );
   }
@@ -114,25 +115,25 @@ export default function PracticeRun() {
   const playable = ev.shows.filter((s) => s.tiers.length);
   return (
     <div className="flex flex-col gap-6">
-      <Link to="/luyen-san-ve" className="self-start text-sm underline">← Luyện săn vé</Link>
+      <Link to="/luyen-san-ve" className="self-start text-sm underline">{tx('← Luyện săn vé')}</Link>
       <div className="flex flex-col gap-6 lg:flex-row">
         <div className={`${card} flex min-w-0 flex-1 flex-col gap-6 p-6`}>
           <div className="flex gap-5">
             <Img sources={posterSources(ev)} seed={ev.slug} className="hidden h-36 w-28 shrink-0 rounded-xl sm:block" />
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#007A33] dark:text-brand-soft">Luyện săn vé</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#007A33] dark:text-brand-soft">{tx('Luyện săn vé')}</p>
               <h1 className="mt-1 text-2xl font-bold">{ev.title}</h1>
               <p className="mt-1 text-sm text-muted dark:text-muted-night">{ev.venue.name}</p>
             </div>
           </div>
 
           {playable.length === 0 ? (
-            <p className="rounded-xl bg-neutral-100 p-4 text-base dark:bg-night-line">Sự kiện này chưa có sơ đồ ghế nên chưa luyện được. Hãy chọn sự kiện khác.</p>
+            <p className="rounded-xl bg-neutral-100 p-4 text-base dark:bg-night-line">{tx('Sự kiện này chưa có sơ đồ ghế nên chưa luyện được. Hãy chọn sự kiện khác.')}</p>
           ) : (
             <>
               {playable.length > 1 && (
                 <fieldset>
-                  <legend className="mb-3 text-base font-bold">Suất diễn</legend>
+                  <legend className="mb-3 text-base font-bold">{tx('Suất diễn')}</legend>
                   <div className="flex flex-wrap gap-3">
                     {playable.map((s) => (
                       <button key={s.slug} type="button" aria-pressed={show?.slug === s.slug} onClick={() => setShow(s)}
@@ -147,7 +148,7 @@ export default function PracticeRun() {
               )}
 
               <fieldset>
-                <legend className="mb-3 text-base font-bold">Độ khó</legend>
+                <legend className="mb-3 text-base font-bold">{tx('Độ khó')}</legend>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {ORDER.map((d) => {
                     const c = DIFFICULTY[d];
@@ -162,7 +163,7 @@ export default function PracticeRun() {
                         </span>
                         <span className="mt-1 block text-sm text-muted dark:text-muted-night">{c.note}</span>
                         <span className="mt-2 block text-xs text-muted dark:text-muted-night">
-                          Chọn ghế {Math.round(c.select / 60)} phút · giữ chỗ {Math.round(c.hold / 60)} phút
+                          {tx('Chọn ghế')} {Math.round(c.select / 60)} {tx('phút · giữ chỗ')} {Math.round(c.hold / 60)} {tx('phút')}
                         </span>
                       </button>
                     );
@@ -171,23 +172,23 @@ export default function PracticeRun() {
               </fieldset>
 
               <button type="button" onClick={start} disabled={!show} className={`${btnPrimary} self-start disabled:opacity-50`}>
-                <Icon name="target" className="h-5 w-5" /> Bắt đầu luyện tập
+                <Icon name="target" className="h-5 w-5" /> {tx('Bắt đầu luyện tập')}
               </button>
             </>
           )}
         </div>
 
         <aside className={`${card} h-fit w-full p-6 lg:w-[24rem] lg:shrink-0`}>
-          <h2 className="text-lg font-bold">Lưu ý khi luyện</h2>
+          <h2 className="text-lg font-bold">{tx('Lưu ý khi luyện')}</h2>
           <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-sm text-muted dark:text-muted-night">
-            <li>Mọi bước giống hệt khi mua thật, nhưng không giữ ghế thật và không thanh toán thật.</li>
-            <li>Người mua khác là giả lập: họ giành ghế gần sân khấu trước và tập trung vào khu bạn đang xem.</li>
-            <li>Lúc bấm giữ ghế, đôi khi có người nhanh tay hơn bạn vài giây.</li>
-            <li>Điểm được tính từ lúc vào chọn ghế đến lúc thanh toán xong. Thời gian xếp hàng là may rủi nên không tính.</li>
+            <li>{tx('Mọi bước giống hệt khi mua thật, nhưng không giữ ghế thật và không thanh toán thật.')}</li>
+            <li>{tx('Người mua khác là giả lập: họ giành ghế gần sân khấu trước và tập trung vào khu bạn đang xem.')}</li>
+            <li>{tx('Lúc bấm giữ ghế, đôi khi có người nhanh tay hơn bạn vài giây.')}</li>
+            <li>{tx('Điểm được tính từ lúc vào chọn ghế đến lúc thanh toán xong. Thời gian xếp hàng là may rủi nên không tính.')}</li>
           </ul>
           {show && (
             <>
-              <h3 className="mt-5 text-sm font-bold">Hạng vé</h3>
+              <h3 className="mt-5 text-sm font-bold">{tx('Hạng vé')}</h3>
               <ul className="mt-2 flex flex-col gap-2 text-sm">
                 {show.tiers.map((tr) => (
                   <li key={tr.id} className="flex items-center justify-between gap-3">
@@ -224,7 +225,7 @@ function Summary({ sel }) {
         ))}
       </ul>
       <p className="mt-4 flex items-center justify-between border-t border-neutral-200 pt-4 text-lg dark:border-night-line">
-        <span>Tổng cộng</span><b>{formatPrice(sel.total)}</b>
+        <span>{tx('Tổng cộng')}</span><b>{formatPrice(sel.total)}</b>
       </p>
     </section>
   );
@@ -247,12 +248,12 @@ function Checkout({ stage, sel, cfg, user, holdStart, onInfo, onRetry, onPaid, o
 
   const submitInfo = (e) => {
     e.preventDefault();
-    if (form.full_name.trim().length < 2) return setErr('Họ tên cần ít nhất 2 ký tự');
-    if (!form.dob) return setErr('Vui lòng nhập ngày sinh');
-    if (!/^\d{12}$/.test(form.id_number)) return setErr('Số CCCD phải gồm đúng 12 chữ số');
-    if (!EMAIL_RE.test(form.email)) return setErr('Email không hợp lệ');
-    if (!/^0\d{9}$/.test(form.phone.replace(/\D/g, ''))) return setErr('Số điện thoại cần 10 chữ số, bắt đầu bằng 0');
-    if (!agree) return setErr('Bạn cần xác nhận thông tin trước khi tiếp tục');
+    if (form.full_name.trim().length < 2) return setErr(tx('Họ tên cần ít nhất 2 ký tự'));
+    if (!form.dob) return setErr(tx('Vui lòng nhập ngày sinh'));
+    if (!/^\d{12}$/.test(form.id_number)) return setErr(tx('Số CCCD phải gồm đúng 12 chữ số'));
+    if (!EMAIL_RE.test(form.email)) return setErr(tx('Email không hợp lệ'));
+    if (!/^0\d{9}$/.test(form.phone.replace(/\D/g, ''))) return setErr(tx('Số điện thoại cần 10 chữ số, bắt đầu bằng 0'));
+    if (!agree) return setErr(tx('Bạn cần xác nhận thông tin trước khi tiếp tục'));
     setErr('');
     onInfo();
     return undefined;
@@ -266,7 +267,7 @@ function Checkout({ stage, sel, cfg, user, holdStart, onInfo, onRetry, onPaid, o
     if (!failedOnce && Math.random() < cfg.payFail) {
       setFailedOnce(true);
       onRetry();
-      setErr('Cổng thanh toán đang quá tải, giao dịch chưa được thực hiện. Vui lòng thử lại.');
+      setErr(tx('Cổng thanh toán đang quá tải, giao dịch chưa được thực hiện. Vui lòng thử lại.'));
       setBusy(false);
       return;
     }
@@ -277,43 +278,43 @@ function Checkout({ stage, sel, cfg, user, holdStart, onInfo, onRetry, onPaid, o
     <div className="flex flex-col gap-6">
       <Steps current={stage === 'holder' ? 2 : 3} />
       <div>
-        <button type="button" onClick={onQuit} className="text-sm underline">← Dừng luyện tập</button>
+        <button type="button" onClick={onQuit} className="text-sm underline">{tx('← Dừng luyện tập')}</button>
         <h1 className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-bold">
-          {stage === 'holder' ? 'Thông tin người nhận vé' : 'Thanh toán'}
-          <span className="rounded-lg bg-brand/15 px-2.5 py-1 text-sm font-semibold text-[#007A33] dark:text-brand-soft">Luyện tập · {cfg.label}</span>
+          {stage === 'holder' ? tx('Thông tin người nhận vé') : tx('Thanh toán')}
+          <span className="rounded-lg bg-brand/15 px-2.5 py-1 text-sm font-semibold text-[#007A33] dark:text-brand-soft">{tx('Luyện tập ·')} {cfg.label}</span>
         </h1>
-        <p className="mt-1 text-sm text-muted dark:text-muted-night">Đơn hàng {code}</p>
+        <p className="mt-1 text-sm text-muted dark:text-muted-night">{tx('Đơn hàng')} {code}</p>
       </div>
       <p className={`rounded-2xl border p-4 text-base ${left <= 60 ? 'border-[#E53935]' : 'border-brand'}`}>
-        Chỗ của bạn đang được giữ, còn <b className={left <= 60 ? 'text-[#E53935]' : ''}>{formatCountdown(left)}</b>. Hãy hoàn tất trước khi hết giờ.
+        {tx('Chỗ của bạn đang được giữ, còn')} <b className={left <= 60 ? 'text-[#E53935]' : ''}>{formatCountdown(left)}</b>{tx('. Hãy hoàn tất trước khi hết giờ.')}
       </p>
 
       <div className="flex flex-col gap-6 lg:flex-row">
         {stage === 'holder' ? (
           <form onSubmit={submitInfo} className={`${card} flex min-w-0 flex-1 flex-col gap-5 p-6`} noValidate>
             <div className="rounded-xl bg-neutral-100 p-4 text-sm dark:bg-night-line">
-              <p className="font-semibold">Vé chính chủ</p>
-              <p className="mt-1 text-muted dark:text-muted-night">Đây là bản luyện tập: thông tin bạn nhập không được gửi hay lưu ở đâu cả. Có thể nhập thông tin giả.</p>
+              <p className="font-semibold">{tx('Vé chính chủ')}</p>
+              <p className="mt-1 text-muted dark:text-muted-night">{tx('Đây là bản luyện tập: thông tin bạn nhập không được gửi hay lưu ở đâu cả. Có thể nhập thông tin giả.')}</p>
             </div>
-            <Field label="Họ và tên (như trên CCCD)" required maxLength={100} value={form.full_name} onChange={set('full_name')} placeholder="Nguyễn Văn A" />
+            <Field label={tx('Họ và tên (như trên CCCD)')} required maxLength={100} value={form.full_name} onChange={set('full_name')} placeholder={tx('Nguyễn Văn A')} />
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field label="Ngày tháng năm sinh" type="date" required min="1900-01-01" max={today()} value={form.dob} onChange={set('dob')} />
-              <Field label="Số CCCD" inputMode="numeric" autoComplete="off" required maxLength={12} value={form.id_number}
-                onChange={set('id_number', (v) => v.replace(/\D/g, '').slice(0, 12))} placeholder="12 chữ số" hint="Căn cước công dân gồm 12 chữ số" />
-              <Field label="Email nhận vé" type="email" required value={form.email} onChange={set('email')} placeholder="ten@email.com" />
-              <Field label="Số điện thoại" type="tel" required value={form.phone} onChange={set('phone')} placeholder="09xx xxx xxx" />
+              <Field label={tx('Ngày tháng năm sinh')} type="date" required min="1900-01-01" max={today()} value={form.dob} onChange={set('dob')} />
+              <Field label={tx('Số CCCD')} inputMode="numeric" autoComplete="off" required maxLength={12} value={form.id_number}
+                onChange={set('id_number', (v) => v.replace(/\D/g, '').slice(0, 12))} placeholder={tx('12 chữ số')} hint={tx('Căn cước công dân gồm 12 chữ số')} />
+              <Field label={tx('Email nhận vé')} type="email" required value={form.email} onChange={set('email')} placeholder="ten@email.com" />
+              <Field label={tx('Số điện thoại')} type="tel" required value={form.phone} onChange={set('phone')} placeholder="09xx xxx xxx" />
             </div>
             <label className="flex items-start gap-3 text-sm">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand" />
-              <span>Tôi xác nhận thông tin trên là chính xác để phát hành vé chính chủ và đối chiếu khi vào cổng.</span>
+              <span>{tx('Tôi xác nhận thông tin trên là chính xác để phát hành vé chính chủ và đối chiếu khi vào cổng.')}</span>
             </label>
             <FormError message={err} />
-            <button type="submit" className={`${btnPrimary} self-start`}>Tiếp tục thanh toán</button>
+            <button type="submit" className={`${btnPrimary} self-start`}>{tx('Tiếp tục thanh toán')}</button>
           </form>
         ) : (
           <div className="flex min-w-0 flex-1 flex-col gap-5">
             <section aria-labelledby="pm" className={`${card} p-6`}>
-              <h2 id="pm" className="mb-4 text-xl font-bold">Phương thức thanh toán</h2>
+              <h2 id="pm" className="mb-4 text-xl font-bold">{tx('Phương thức thanh toán')}</h2>
               <div role="group" aria-labelledby="pm" className="grid gap-3 sm:grid-cols-3">
                 {METHODS.map((m) => (
                   <button key={m.code} type="button" aria-pressed={method === m.code} onClick={() => setMethod(m.code)}
@@ -324,16 +325,16 @@ function Checkout({ stage, sel, cfg, user, holdStart, onInfo, onRetry, onPaid, o
                 ))}
               </div>
               {method === 'card' ? (
-                <p className="mt-5 rounded-xl bg-neutral-100 p-4 text-sm dark:bg-night-line">Bản luyện tập không nhận thông tin thẻ. <b>Đừng nhập số thẻ thật</b>.</p>
+                <p className="mt-5 rounded-xl bg-neutral-100 p-4 text-sm dark:bg-night-line">{tx('Bản luyện tập không nhận thông tin thẻ.')} <b>{tx('Đừng nhập số thẻ thật')}</b>.</p>
               ) : (
                 <div className="mt-5 flex flex-wrap items-center gap-5">
-                  <QrCode value={`OTICKET-LUYEN-TAP|${method}|${code}|${sel.total}`} label={`Mã QR luyện tập cho đơn ${code}`} size={150} />
-                  <p className="max-w-xs text-sm text-muted dark:text-muted-night">Mã QR luyện tập, quét không chuyển tiền. Khi mua thật, bạn quét mã bằng ứng dụng ngân hàng rồi xác nhận.</p>
+                  <QrCode value={`OTICKET-LUYEN-TAP|${method}|${code}|${sel.total}`} label={tx('Mã QR luyện tập cho đơn {code}', { code })} size={150} />
+                  <p className="max-w-xs text-sm text-muted dark:text-muted-night">{tx('Mã QR luyện tập, quét không chuyển tiền. Khi mua thật, bạn quét mã bằng ứng dụng ngân hàng rồi xác nhận.')}</p>
                 </div>
               )}
               <FormError message={err} />
               <button type="button" onClick={pay} disabled={busy} className={`${btnPrimary} mt-5 disabled:opacity-50`}>
-                {busy ? 'Đang xử lý giao dịch…' : `Thanh toán ${formatPrice(sel.total)}`}
+                {busy ? tx('Đang xử lý giao dịch…') : tx('Thanh toán {v0}', { v0: formatPrice(sel.total) })}
               </button>
             </section>
           </div>
@@ -346,16 +347,16 @@ function Checkout({ stage, sel, cfg, user, holdStart, onInfo, onRetry, onPaid, o
 
 function Result({ r, ev, sel, cfg, onAgain, onHarder }) {
   const phases = [
-    { k: 'queue', label: 'Xếp hàng', note: 'Không tính điểm' },
-    { k: 'seat', label: 'Chọn và giữ ghế' },
-    { k: 'info', label: 'Điền thông tin' },
-    { k: 'pay', label: 'Thanh toán' },
+    { k: 'queue', label: tx('Xếp hàng'), note: tx('Không tính điểm') },
+    { k: 'seat', label: tx('Chọn và giữ ghế') },
+    { k: 'info', label: tx('Điền thông tin') },
+    { k: 'pay', label: tx('Thanh toán') },
   ];
   const slowest = ['seat', 'info', 'pay'].reduce((a, b) => (r[b] > r[a] ? b : a), 'seat');
   const TIP = {
-    seat: 'Bạn mất nhiều thời gian nhất ở bước chọn ghế. Hãy chọn sẵn khu và một vài ghế dự phòng trước giờ mở bán.',
-    info: 'Bước điền thông tin còn chậm. Hãy chuẩn bị sẵn số CCCD, ngày sinh và số điện thoại để nhập thật nhanh.',
-    pay: 'Bước thanh toán còn chậm. Mở sẵn ứng dụng ngân hàng và đảm bảo tài khoản đủ tiền trước khi săn vé.',
+    seat: tx('Bạn mất nhiều thời gian nhất ở bước chọn ghế. Hãy chọn sẵn khu và một vài ghế dự phòng trước giờ mở bán.'),
+    info: tx('Bước điền thông tin còn chậm. Hãy chuẩn bị sẵn số CCCD, ngày sinh và số điện thoại để nhập thật nhanh.'),
+    pay: tx('Bước thanh toán còn chậm. Mở sẵn ứng dụng ngân hàng và đảm bảo tài khoản đủ tiền trước khi săn vé.'),
   };
   const max = Math.max(...phases.map((p) => r[p.k]), 1);
 
@@ -365,16 +366,16 @@ function Result({ r, ev, sel, cfg, onAgain, onHarder }) {
         <div className="flex flex-wrap items-center gap-5 bg-[#161616] p-6 text-white">
           <span className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl text-5xl font-black ${GRADE_STYLE[r.grade]}`}>{r.grade}</span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-soft">Kết quả luyện tập · {cfg.label}</p>
-            <h1 className="mt-1 text-2xl font-bold">{r.ok ? 'Săn vé thành công!' : 'Săn vé thất bại'}</h1>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-soft">{tx('Kết quả luyện tập ·')} {cfg.label}</p>
+            <h1 className="mt-1 text-2xl font-bold">{r.ok ? tx('Săn vé thành công!') : tx('Săn vé thất bại')}</h1>
             <p className="mt-1 text-sm text-neutral-300">
-              {r.ok ? `Bạn đã có ${r.tickets} vé ${ev.title} sau ${formatDuration(r.total)}.` : `${r.reason}. Đừng nản, thử lại nhé!`}
+              {r.ok ? tx('Bạn đã có {tickets} vé {title} sau {v2}.', { tickets: r.tickets, title: ev.title, v2: formatDuration(r.total) }) : tx('{reason}. Đừng nản, thử lại nhé!', { reason: r.reason })}
             </p>
           </div>
         </div>
 
         <div className="flex flex-col gap-4 p-6">
-          <h2 className="text-lg font-bold">Thời gian từng bước</h2>
+          <h2 className="text-lg font-bold">{tx('Thời gian từng bước')}</h2>
           <ul className="flex flex-col gap-3">
             {phases.map((p) => (
               <li key={p.k}>
@@ -389,19 +390,19 @@ function Result({ r, ev, sel, cfg, onAgain, onHarder }) {
             ))}
           </ul>
           <dl className="grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-xl bg-neutral-100 p-3 dark:bg-night-line"><dt className="text-xs text-muted dark:text-muted-night">Thời gian tính điểm</dt><dd className="text-lg font-bold">{formatDuration(r.active)}</dd></div>
-            <div className="rounded-xl bg-neutral-100 p-3 dark:bg-night-line"><dt className="text-xs text-muted dark:text-muted-night">Ghế bị giành mất</dt><dd className="text-lg font-bold">{r.lost}</dd></div>
-            <div className="rounded-xl bg-neutral-100 p-3 dark:bg-night-line"><dt className="text-xs text-muted dark:text-muted-night">Lần thanh toán lại</dt><dd className="text-lg font-bold">{r.retries}</dd></div>
+            <div className="rounded-xl bg-neutral-100 p-3 dark:bg-night-line"><dt className="text-xs text-muted dark:text-muted-night">{tx('Thời gian tính điểm')}</dt><dd className="text-lg font-bold">{formatDuration(r.active)}</dd></div>
+            <div className="rounded-xl bg-neutral-100 p-3 dark:bg-night-line"><dt className="text-xs text-muted dark:text-muted-night">{tx('Ghế bị giành mất')}</dt><dd className="text-lg font-bold">{r.lost}</dd></div>
+            <div className="rounded-xl bg-neutral-100 p-3 dark:bg-night-line"><dt className="text-xs text-muted dark:text-muted-night">{tx('Lần thanh toán lại')}</dt><dd className="text-lg font-bold">{r.retries}</dd></div>
           </dl>
           <p className="rounded-xl border border-brand p-4 text-sm">
-            <b>Gợi ý:</b> {r.ok ? TIP[slowest] : 'Hãy quyết định nhanh hơn: chọn một khu, bấm ghế còn trống gần nhất rồi giữ chỗ ngay, chọn ghế đẹp hơn sau cũng không kịp.'}
+            <b>{tx('Gợi ý:')}</b> {r.ok ? TIP[slowest] : tx('Hãy quyết định nhanh hơn: chọn một khu, bấm ghế còn trống gần nhất rồi giữ chỗ ngay, chọn ghế đẹp hơn sau cũng không kịp.')}
           </p>
         </div>
       </div>
 
       {r.ok && sel && (
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1B1B1F] to-[#0B3D20] p-6 text-white">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-brand-soft">Vé luyện tập · không có giá trị sử dụng</p>
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-brand-soft">{tx('Vé luyện tập · không có giá trị sử dụng')}</p>
           <p className="mt-2 text-xl font-bold">{sel.event.title}</p>
           <p className="text-sm text-neutral-300">{sel.venue.name} · {formatDateTime(sel.event.starts_at)}</p>
           <p className="mt-4 flex flex-wrap gap-2">
@@ -412,9 +413,9 @@ function Result({ r, ev, sel, cfg, onAgain, onHarder }) {
       )}
 
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={onAgain} className={btnPrimary}><Icon name="repeat" className="h-5 w-5" /> Luyện lại</button>
-        {onHarder && r.ok && <button type="button" onClick={onHarder} className={btnOutline}>Thử độ khó cao hơn</button>}
-        <Link to="/luyen-san-ve" className={btnOutline}>Chọn sự kiện khác</Link>
+        <button type="button" onClick={onAgain} className={btnPrimary}><Icon name="repeat" className="h-5 w-5" /> {tx('Luyện lại')}</button>
+        {onHarder && r.ok && <button type="button" onClick={onHarder} className={btnOutline}>{tx('Thử độ khó cao hơn')}</button>}
+        <Link to="/luyen-san-ve" className={btnOutline}>{tx('Chọn sự kiện khác')}</Link>
       </div>
     </div>
   );

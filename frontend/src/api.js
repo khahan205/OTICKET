@@ -1,3 +1,4 @@
+import { tx } from './i18n.jsx';
 // Call the backend. The browser sends the login cookie automatically (credentials: 'same-origin').
 async function request(method, path, { params = {}, body } = {}) {
   const entries = Object.entries(params).filter(([, v]) => v !== '' && v != null);
@@ -10,7 +11,8 @@ async function request(method, path, { params = {}, body } = {}) {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    const err = new Error(data.error || `Lỗi ${res.status}`);
+    // Server messages are Vietnamese; known ones are translated through the dictionary
+    const err = new Error(data.error ? tx(data.error) : tx('Lỗi {status}', { status: res.status }));
     err.status = res.status;
     err.data = data; // extra info from the server, e.g. conflict_seat_ids
     throw err;

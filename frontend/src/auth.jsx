@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, post } from './api.js';
+import { tx } from './i18n.jsx';
 
 const AuthContext = createContext(null);
 
@@ -38,6 +39,6 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth phải được dùng bên trong <AuthProvider>');
+  if (!ctx) throw new Error(tx('useAuth phải được dùng bên trong <AuthProvider>'));
   return ctx;
 }

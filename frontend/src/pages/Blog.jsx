@@ -5,6 +5,7 @@ import BlogCard, { BLOG_LABEL, BlogBody, BlogCover } from '../components/BlogCar
 import EventCard from '../components/EventCard.jsx';
 import Icon from '../components/Icon.jsx';
 import { formatDate } from '../format.js';
+import { tx } from '../i18n.jsx';
 
 export const pill = (on) => `h-10 shrink-0 rounded-full px-5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand ${
   on ? 'bg-brand text-ink' : 'border border-neutral-300 hover:bg-neutral-100 dark:border-night-line dark:hover:bg-night-surface'}`;
@@ -28,21 +29,21 @@ export function BlogList() {
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-3xl font-extrabold">Blog</h1>
-      <div className="no-scrollbar flex gap-2 overflow-x-auto" role="group" aria-label="Chuyên mục">
-        <button type="button" aria-pressed={!category} onClick={() => setParams({})} className={pill(!category)}>Tất cả</button>
+      <div className="no-scrollbar flex gap-2 overflow-x-auto" role="group" aria-label={tx('Chuyên mục')}>
+        <button type="button" aria-pressed={!category} onClick={() => setParams({})} className={pill(!category)}>{tx('Tất cả')}</button>
         {Object.entries(BLOG_LABEL).map(([code, label]) => (
           <button key={code} type="button" aria-pressed={category === code} onClick={() => setParams({ 'chuyen-muc': code })} className={pill(category === code)}>{label}</button>
         ))}
       </div>
       {data.error && <p role="alert" className="text-sm">{data.error}</p>}
-      {!data.loading && !data.items.length && <p className="text-base text-muted dark:text-muted-night">Chưa có bài viết nào.</p>}
+      {!data.loading && !data.items.length && <p className="text-base text-muted dark:text-muted-night">{tx('Chưa có bài viết nào.')}</p>}
       {first && <BlogCard post={first} featured />}
       <div className="flex flex-col divide-y divide-neutral-200 dark:divide-night-line">
         {rest.map((p) => <div key={p.id} className="py-5"><BlogCard post={p} /></div>)}
       </div>
       {data.has_more && (
         <button type="button" onClick={() => setPage((n) => n + 1)} className="mx-auto h-12 rounded-xl border border-neutral-300 px-6 text-sm font-semibold dark:border-night-line">
-          Xem thêm bài viết
+          {tx('Xem thêm bài viết')}
         </button>
       )}
     </div>
@@ -59,8 +60,8 @@ export function BlogPost() {
     window.scrollTo(0, 0);
   }, [slug]);
 
-  if (error) return <p role="alert" className="text-base">{error}. <Link to="/blog" className="underline">Về Blog</Link></p>;
-  if (!post) return <p className="text-sm text-muted dark:text-muted-night">Đang tải…</p>;
+  if (error) return <p role="alert" className="text-base">{error}. <Link to="/blog" className="underline">{tx('Về Blog')}</Link></p>;
+  if (!post) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải…')}</p>;
   return (
     <article className="mx-auto flex max-w-3xl flex-col gap-6">
       <Link to="/blog" className="flex items-center gap-1 self-start text-sm font-semibold underline"><Icon name="left" className="h-5 w-5" /> Blog</Link>
@@ -74,13 +75,13 @@ export function BlogPost() {
       <BlogBody text={post.body} />
       {post.event && (
         <section aria-labelledby="su-kien-lien-quan" className="rounded-2xl border border-neutral-200 p-5 dark:border-night-line">
-          <h2 id="su-kien-lien-quan" className="mb-4 text-lg font-bold">Sự kiện được nhắc tới</h2>
+          <h2 id="su-kien-lien-quan" className="mb-4 text-lg font-bold">{tx('Sự kiện được nhắc tới')}</h2>
           <div className="max-w-sm"><EventCard event={post.event} compact wide /></div>
         </section>
       )}
       {post.related.length > 0 && (
         <section aria-labelledby="bai-lien-quan">
-          <h2 id="bai-lien-quan" className="mb-4 text-lg font-bold">Bài viết khác</h2>
+          <h2 id="bai-lien-quan" className="mb-4 text-lg font-bold">{tx('Bài viết khác')}</h2>
           <div className="flex flex-col gap-5">{post.related.map((p) => <BlogCard key={p.id} post={p} />)}</div>
         </section>
       )}

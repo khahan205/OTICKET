@@ -9,20 +9,21 @@ import ResellDialog from '../components/ResellDialog.jsx';
 import { btnOutline } from '../components/ui.js';
 import { bannerSources, formatDateTime, formatPrice, formatShowTime, parseDT } from '../format.js';
 import useCountdown from '../useCountdown.js';
+import { tx, tmap } from '../i18n.jsx';
 
 const UNLOCK_SECONDS = 300; // after unlocking, tickets lock again after 5 minutes
 
-const STATES = [
+const STATES = tmap([
   { key: 'all', label: 'Tất cả' },
   { key: 'success', label: 'Thành công' },
   { key: 'processing', label: 'Đang xử lý' },
   { key: 'cancelled', label: 'Đã hủy' },
-];
-const STATE_BADGE = {
+]);
+const STATE_BADGE = tmap({
   success: { label: 'Thành công', cls: 'bg-brand font-bold text-ink' },
   processing: { label: 'Đang xử lý', cls: 'bg-brand-soft text-ink' },
   cancelled: { label: 'Đã hủy', cls: 'bg-neutral-300 text-ink dark:bg-night-line dark:text-white' },
-};
+});
 const outlineBadge = 'rounded-full border px-3 py-0.5 text-sm';
 
 const isEnded = (o, now) => o.event_status === 'ended' || (o.ends_at || o.starts_at) <= now;
@@ -43,7 +44,7 @@ function OrderCard({ o, onOpen }) {
         {/* Date column */}
         <div className="relative flex w-24 shrink-0 flex-col items-center justify-center bg-neutral-100 px-2 py-5 text-center sm:w-32 dark:bg-white/5">
           <span className="text-4xl font-semibold leading-none sm:text-5xl">{d.getDate()}</span>
-          <span className="mt-2 text-sm sm:text-base">Tháng {d.getMonth() + 1}</span>
+          <span className="mt-2 text-sm sm:text-base">{tx('Tháng')} {d.getMonth() + 1}</span>
           <span className="mt-1 text-sm sm:text-lg">{d.getFullYear()}</span>
           {/* Ticket notches + tear line */}
           <span className="page-bg absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full" aria-hidden="true" />
@@ -57,15 +58,15 @@ function OrderCard({ o, onOpen }) {
             <span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${badge.cls}`}>{badge.label}</span>
             {o.state === 'success' && (
               <span className={`${outlineBadge} border-brand text-brand dark:text-brand-soft dark:border-brand-soft dark:text-brand-soft`}>
-                {o.kind === 'resale' ? 'Vé mua lại' : 'Vé điện tử'}
+                {o.kind === 'resale' ? tx('Vé mua lại') : tx('Vé điện tử')}
               </span>
             )}
-            {allResold && <span className={`${outlineBadge} border-neutral-400 text-muted dark:text-muted-night`}>Đã bán lại</span>}
+            {allResold && <span className={`${outlineBadge} border-neutral-400 text-muted dark:text-muted-night`}>{tx('Đã bán lại')}</span>}
           </div>
           <ul className="flex flex-col gap-1.5 text-sm text-muted sm:text-base dark:text-muted-night">
             <li className="flex items-center gap-2.5">
               <Icon name="ticket" className="h-5 w-5 shrink-0" />
-              <span>Mã đơn: {o.order_code}</span>
+              <span>{tx('Mã đơn:')} {o.order_code}</span>
             </li>
             <li className="flex items-center gap-2.5">
               <Icon name="calendar" className="h-5 w-5 shrink-0" />
@@ -83,12 +84,12 @@ function OrderCard({ o, onOpen }) {
           </ul>
           {o.state === 'success' && (
             <span className="mt-1 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-brand dark:text-brand-soft">
-              <Icon name="lock" className="h-4 w-4" /> Nhập mã PIN để xem vé
+              <Icon name="lock" className="h-4 w-4" /> {tx('Nhập mã PIN để xem vé')}
             </span>
           )}
           {o.state === 'processing' && (
             <span className="mt-1 inline-flex items-center gap-1 self-start text-sm font-semibold text-brand dark:text-brand-soft">
-              Tiếp tục thanh toán <Icon name="right" className="h-4 w-4" />
+              {tx('Tiếp tục thanh toán')} <Icon name="right" className="h-4 w-4" />
             </span>
           )}
         </div>
@@ -100,7 +101,7 @@ function OrderCard({ o, onOpen }) {
 // ---------- Order details (after entering the PIN) ----------
 
 const isListed = (t) => t.listing && (t.listing.status === 'active' || t.listing.status === 'held');
-const METHOD_LABEL = { card: 'Thẻ ngân hàng', ewallet: 'Ví điện tử', bank_transfer: 'Chuyển khoản (QR)', vnpay: 'VNPay' };
+const METHOD_LABEL = tmap({ card: 'Thẻ ngân hàng', ewallet: 'Ví điện tử', bank_transfer: 'Chuyển khoản (QR)', vnpay: 'VNPay' });
 const panel = 'rounded-md border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface';
 const cellHead = 'bg-neutral-100 font-semibold dark:bg-black/25';
 const cell = 'border border-neutral-200 px-4 py-3.5 dark:border-night-line';
@@ -118,31 +119,31 @@ function Field({ label, children }) {
 function TicketItem({ t, order, upcoming, onResell, onStopResell, stopping }) {
   const listed = isListed(t);
   const usable = upcoming && t.status === 'valid';
-  const tag = listed ? 'Đang rao bán' : { valid: usable ? 'Hợp lệ' : 'Đã diễn ra', used: 'Đã sử dụng', cancelled: 'Đã hủy', resold: 'Đã bán lại' }[t.status];
+  const tag = listed ? tx('Đang rao bán') : { valid: usable ? tx('Hợp lệ') : tx('Đã diễn ra'), used: tx('Đã sử dụng'), cancelled: tx('Đã hủy'), resold: tx('Đã bán lại') }[t.status];
   return (
     <li className="relative grid gap-6 border-t-2 border-dashed border-neutral-300 px-5 py-6 sm:grid-cols-[1fr_auto] dark:border-night-line">
       <span className="page-bg absolute -left-3 -top-3 h-6 w-6 rounded-full" aria-hidden="true" />
       <span className="page-bg absolute -right-3 -top-3 h-6 w-6 rounded-full" aria-hidden="true" />
       <dl className="grid content-start gap-4 sm:grid-cols-2">
-        <Field label="Số ghế / vị trí">{t.seat_label}</Field>
+        <Field label={tx('Số ghế / vị trí')}>{t.seat_label}</Field>
         <Field label="Khu">{t.zone_name}</Field>
-        <Field label="Loại vé">{t.tier_name} · {formatPrice(t.unit_price)}</Field>
-        <Field label="Trạng thái vé">
+        <Field label={tx('Loại vé')}>{t.tier_name} · {formatPrice(t.unit_price)}</Field>
+        <Field label={tx('Trạng thái vé')}>
           <span className={usable && !listed ? '' : 'text-muted dark:text-muted-night'}>{tag}</span>
         </Field>
         <div className="sm:col-span-2">
-          <Field label="Thời gian">{formatShowTime(order.starts_at, order.ends_at)}</Field>
+          <Field label={tx('Thời gian')}>{formatShowTime(order.starts_at, order.ends_at)}</Field>
         </div>
         {t.holder_name && (
           <div className="sm:col-span-2">
-            <Field label="Chủ vé">
+            <Field label={tx('Chủ vé')}>
               {t.holder_name}{t.holder_id_masked && <span className="font-normal text-muted dark:text-muted-night"> · CCCD {t.holder_id_masked}</span>}
             </Field>
           </div>
         )}
         {usable && (
           <Link to={`/su-kien/${order.event_slug}/xem-thu?ghe=${t.seat_id}&ve=1`} className="inline-flex items-center gap-1 self-start text-sm font-semibold underline">
-            <Icon name="eye" className="h-5 w-5" /> Xem thử góc nhìn 3D
+            <Icon name="eye" className="h-5 w-5" /> {tx('Xem thử góc nhìn 3D')}
           </Link>
         )}
       </dl>
@@ -150,23 +151,23 @@ function TicketItem({ t, order, upcoming, onResell, onStopResell, stopping }) {
       <div className="flex flex-col items-center justify-center gap-3 sm:w-56">
         {usable && listed ? (
           <>
-            <p className="text-center text-sm text-muted dark:text-muted-night">Đang rao bán với giá</p>
+            <p className="text-center text-sm text-muted dark:text-muted-night">{tx('Đang rao bán với giá')}</p>
             <p className="text-2xl font-extrabold">{formatPrice(t.listing.price)}</p>
-            <p className="text-center text-xs text-muted dark:text-muted-night">Mã QR bị khóa trong lúc rao bán</p>
+            <p className="text-center text-xs text-muted dark:text-muted-night">{tx('Mã QR bị khóa trong lúc rao bán')}</p>
             {t.listing.status === 'held' ? (
-              <p className="text-center text-sm text-muted dark:text-muted-night">Đang có người mua thanh toán…</p>
+              <p className="text-center text-sm text-muted dark:text-muted-night">{tx('Đang có người mua thanh toán…')}</p>
             ) : (
               <button type="button" onClick={() => onStopResell(t)} disabled={stopping} className={`${btnOutline} h-11 w-full text-sm disabled:opacity-50`}>
-                {stopping ? 'Đang xử lý…' : 'Ngừng rao bán'}
+                {stopping ? tx('Đang xử lý…') : tx('Ngừng rao bán')}
               </button>
             )}
           </>
         ) : usable && t.code ? (
           <>
-            <QrCode value={t.code} size={180} label={`Mã QR của vé ${t.seat_label}, ${order.event_title}`} />
-            <p className="text-center text-xs text-muted dark:text-muted-night">Tăng độ sáng màn hình khi quét</p>
+            <QrCode value={t.code} size={180} label={tx('Mã QR của vé {seat_label}, {event_title}', { seat_label: t.seat_label, event_title: order.event_title })} />
+            <p className="text-center text-xs text-muted dark:text-muted-night">{tx('Tăng độ sáng màn hình khi quét')}</p>
             {t.resale && (
-              <button type="button" onClick={() => onResell(t)} className={`${btnOutline} h-11 w-full text-sm`}>Bán lại vé này</button>
+              <button type="button" onClick={() => onResell(t)} className={`${btnOutline} h-11 w-full text-sm`}>{tx('Bán lại vé này')}</button>
             )}
           </>
         ) : (
@@ -175,8 +176,8 @@ function TicketItem({ t, order, upcoming, onResell, onStopResell, stopping }) {
               <Icon name="lock" className="h-10 w-10" />
             </span>
             {t.status === 'resold'
-              ? `Đã bán lại${t.listing?.status === 'sold' ? ` với giá ${formatPrice(t.listing.price)}` : ''}`
-              : t.status === 'cancelled' ? 'Vé đã hủy' : t.status === 'used' ? 'Vé đã sử dụng' : 'Sự kiện đã diễn ra'}
+              ? (t.listing?.status === 'sold' ? tx('Đã bán lại với giá {price}', { price: formatPrice(t.listing.price) }) : tx('Đã bán lại'))
+              : t.status === 'cancelled' ? tx('Vé đã hủy') : t.status === 'used' ? tx('Vé đã sử dụng') : tx('Sự kiện đã diễn ra')}
           </div>
         )}
       </div>
@@ -221,7 +222,7 @@ function OrderDetail({ data, onLock, onChanged }) {
   // After listing / unlisting: lock the tickets and reload the list (the QR code must be reopened with the PIN)
   const stopResell = async (t) => {
     setStoppingId(t.id);
-    let msg = 'Đã ngừng rao bán. Nhập lại mã PIN để xem mã QR của vé.';
+    let msg = tx('Đã ngừng rao bán. Nhập lại mã PIN để xem mã QR của vé.');
     try { await post(`/tickets/${t.id}/resell/cancel`); } catch (e) { msg = e.message; }
     onChanged(msg);
   };
@@ -230,10 +231,10 @@ function OrderDetail({ data, onLock, onChanged }) {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-7">
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={onLock} className={`${btnOutline} h-11 gap-2 text-sm`}>
-          <Icon name="left" className="h-5 w-5" /> Vé của tôi
+          <Icon name="left" className="h-5 w-5" /> {tx('Vé của tôi')}
         </button>
         <span className="ml-auto inline-flex items-center gap-2 text-sm text-muted dark:text-muted-night">
-          <Icon name="lock" className="h-4 w-4" /> Tự khóa sau {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+          <Icon name="lock" className="h-4 w-4" /> {tx('Tự khóa sau')} {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </span>
       </div>
 
@@ -259,22 +260,22 @@ function OrderDetail({ data, onLock, onChanged }) {
       {/* Order information */}
       <div className={`${panel} flex flex-col gap-7 p-5`}>
         <section className="flex flex-col gap-3">
-          <h2 className="flex items-center gap-2 text-base font-bold"><Icon name="ticket" className="h-5 w-5" /> Đơn hàng: {order.order_code}</h2>
+          <h2 className="flex items-center gap-2 text-base font-bold"><Icon name="ticket" className="h-5 w-5" /> {tx('Đơn hàng:')} {order.order_code}</h2>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
               <thead>
                 <tr>
-                  <th scope="col" className={`${cell} ${cellHead}`}>Ngày tạo đơn</th>
-                  <th scope="col" className={`${cell} ${cellHead}`}>Phương thức thanh toán</th>
-                  <th scope="col" className={`${cell} ${cellHead}`}>Tình trạng đơn hàng</th>
+                  <th scope="col" className={`${cell} ${cellHead}`}>{tx('Ngày tạo đơn')}</th>
+                  <th scope="col" className={`${cell} ${cellHead}`}>{tx('Phương thức thanh toán')}</th>
+                  <th scope="col" className={`${cell} ${cellHead}`}>{tx('Tình trạng đơn hàng')}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td className={cell}>{formatDateTime(order.created_at)}</td>
-                  <td className={cell}>{METHOD_LABEL[order.payment_method] || (order.total_amount ? 'Thanh toán trực tuyến' : 'Miễn phí')}</td>
+                  <td className={cell}>{METHOD_LABEL[order.payment_method] || (order.total_amount ? tx('Thanh toán trực tuyến') : tx('Miễn phí'))}</td>
                   <td className={`${cell} font-semibold text-brand dark:text-brand-soft`}>
-                    Thành công{order.kind === 'resale' && <span className="font-normal text-muted dark:text-muted-night"> · Vé mua lại</span>}
+                    {tx('Thành công')}{order.kind === 'resale' && <span className="font-normal text-muted dark:text-muted-night"> {tx('· Vé mua lại')}</span>}
                   </td>
                 </tr>
               </tbody>
@@ -282,23 +283,23 @@ function OrderDetail({ data, onLock, onChanged }) {
           </div>
         </section>
 
-        <InfoTable icon="user" title="Thông tin người mua" rows={[
-          ['Tên', order.buyer_name], ['Email', order.buyer_email], ['Số điện thoại', order.buyer_phone],
+        <InfoTable icon="user" title={tx('Thông tin người mua')} rows={[
+          [tx('Tên'), order.buyer_name], ['Email', order.buyer_email], [tx('Số điện thoại'), order.buyer_phone],
         ]} />
 
-        <InfoTable icon="verified" title="Thông tin chủ vé (vé chính chủ)" rows={[
-          ['Họ tên', order.holder_name], ['Email', order.holder_email], ['Số điện thoại', order.holder_phone], ['CCCD', order.holder_id_masked],
+        <InfoTable icon="verified" title={tx('Thông tin chủ vé (vé chính chủ)')} rows={[
+          [tx('Họ tên'), order.holder_name], ['Email', order.holder_email], [tx('Số điện thoại'), order.holder_phone], ['CCCD', order.holder_id_masked],
         ]} />
 
         <section className="flex flex-col gap-3">
-          <h2 className="flex items-center gap-2 text-base font-bold"><Icon name="list" className="h-5 w-5" /> Thông tin đơn hàng</h2>
+          <h2 className="flex items-center gap-2 text-base font-bold"><Icon name="list" className="h-5 w-5" /> {tx('Thông tin đơn hàng')}</h2>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[30rem] border-collapse text-sm">
               <thead>
                 <tr>
-                  <th scope="col" className={`${cell} ${cellHead} text-left`}>Loại vé</th>
-                  <th scope="col" className={`${cell} ${cellHead} text-center`}>Số lượng</th>
-                  <th scope="col" className={`${cell} ${cellHead} text-right`}>Thành tiền</th>
+                  <th scope="col" className={`${cell} ${cellHead} text-left`}>{tx('Loại vé')}</th>
+                  <th scope="col" className={`${cell} ${cellHead} text-center`}>{tx('Số lượng')}</th>
+                  <th scope="col" className={`${cell} ${cellHead} text-right`}>{tx('Thành tiền')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -313,17 +314,17 @@ function OrderDetail({ data, onLock, onChanged }) {
                   </tr>
                 ))}
                 <tr>
-                  <th scope="row" colSpan={2} className={`${cell} ${cellHead} text-left`}>Tổng tạm tính</th>
+                  <th scope="row" colSpan={2} className={`${cell} ${cellHead} text-left`}>{tx('Tổng tạm tính')}</th>
                   <td className={`${cell} ${cellHead} text-right`}>{formatPrice(subtotal)}</td>
                 </tr>
                 {subtotal !== Number(order.total_amount) && (
                   <tr>
-                    <th scope="row" colSpan={2} className={`${cell} ${cellHead} text-left font-normal`}>Phí / giảm giá</th>
+                    <th scope="row" colSpan={2} className={`${cell} ${cellHead} text-left font-normal`}>{tx('Phí / giảm giá')}</th>
                     <td className={`${cell} ${cellHead} text-right`}>{formatPrice(Number(order.total_amount) - subtotal)}</td>
                   </tr>
                 )}
                 <tr>
-                  <th scope="row" colSpan={2} className={`${cell} ${cellHead} text-left text-base`}>Tổng tiền</th>
+                  <th scope="row" colSpan={2} className={`${cell} ${cellHead} text-left text-base`}>{tx('Tổng tiền')}</th>
                   <td className={`${cell} ${cellHead} text-right text-base font-extrabold text-brand dark:text-brand-soft`}>{formatPrice(order.total_amount)}</td>
                 </tr>
               </tbody>
@@ -334,7 +335,7 @@ function OrderDetail({ data, onLock, onChanged }) {
 
       {reselling && (
         <ResellDialog key={reselling.id} ticket={{ ...reselling, event_title: order.event_title }} onClose={closeResell}
-          onDone={() => { setReselling(null); onChanged('Đã đăng bán lại vé. Mã QR của vé bị khóa trong lúc rao bán.'); }} />
+          onDone={() => { setReselling(null); onChanged(tx('Đã đăng bán lại vé. Mã QR của vé bị khóa trong lúc rao bán.')); }} />
       )}
     </div>
   );
@@ -373,7 +374,7 @@ export default function Tickets() {
   };
 
   if (error) return <p role="alert" className="text-base">{error}</p>;
-  if (!data) return <p className="text-sm text-muted dark:text-muted-night">Đang tải…</p>;
+  if (!data) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải…')}</p>;
 
   if (unlocked) return <OrderDetail data={unlocked} onLock={lock} onChanged={changed} />;
 
@@ -392,18 +393,18 @@ export default function Tickets() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      <h1 className="border-b border-neutral-200 pb-4 text-3xl font-extrabold dark:border-night-line">Vé của tôi</h1>
+      <h1 className="border-b border-neutral-200 pb-4 text-3xl font-extrabold dark:border-night-line">{tx('Vé của tôi')}</h1>
 
-      <div className="grid grid-cols-2 gap-3 sm:flex" role="group" aria-label="Lọc theo trạng thái đơn">
+      <div className="grid grid-cols-2 gap-3 sm:flex" role="group" aria-label={tx('Lọc theo trạng thái đơn')}>
         {STATES.map((s) => (
           <button key={s.key} type="button" aria-pressed={state === s.key} onClick={() => setState(s.key)} className={pill(state === s.key)}>
             {s.label}
           </button>
         ))}
       </div>
-      <div className="flex justify-center gap-10" role="group" aria-label="Lọc theo thời gian">
-        <button type="button" aria-pressed={period === 'upcoming'} onClick={() => setPeriod('upcoming')} className={sub(period === 'upcoming')}>Sắp diễn ra</button>
-        <button type="button" aria-pressed={period === 'ended'} onClick={() => setPeriod('ended')} className={sub(period === 'ended')}>Đã kết thúc</button>
+      <div className="flex justify-center gap-10" role="group" aria-label={tx('Lọc theo thời gian')}>
+        <button type="button" aria-pressed={period === 'upcoming'} onClick={() => setPeriod('upcoming')} className={sub(period === 'upcoming')}>{tx('Sắp diễn ra')}</button>
+        <button type="button" aria-pressed={period === 'ended'} onClick={() => setPeriod('ended')} className={sub(period === 'ended')}>{tx('Đã kết thúc')}</button>
       </div>
 
       {msg && <p role="status" className="rounded-xl border border-brand px-4 py-3 text-sm">{msg}</p>}
@@ -411,8 +412,8 @@ export default function Tickets() {
       {list.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center text-muted dark:text-muted-night">
           <Icon name="ticket" className="h-12 w-12" />
-          <p className="text-base">Bạn chưa có vé nào ở mục này.</p>
-          <Link to="/" className="font-semibold text-brand dark:text-brand-soft underline">Khám phá sự kiện</Link>
+          <p className="text-base">{tx('Bạn chưa có vé nào ở mục này.')}</p>
+          <Link to="/" className="font-semibold text-brand dark:text-brand-soft underline">{tx('Khám phá sự kiện')}</Link>
         </div>
       ) : (
         <ul className="flex flex-col gap-4">
@@ -421,7 +422,7 @@ export default function Tickets() {
       )}
 
       {opening && (
-        <PinDialog key={opening.order_code} title="Xem vé" subtitle={`${opening.event_title} · Đơn ${opening.order_code}`}
+        <PinDialog key={opening.order_code} title={tx('Xem vé')} subtitle={tx('{event_title} · Đơn {order_code}', { event_title: opening.event_title, order_code: opening.order_code })}
           hasPin={data.has_pin} onClose={closePin} onUnlock={unlock}
           onPinCreated={() => setData((d) => ({ ...d, has_pin: true }))} />
       )}

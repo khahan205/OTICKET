@@ -1,4 +1,5 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { api, put } from './api.js';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import Footer from './components/Footer.jsx';
@@ -23,6 +24,7 @@ import Practice from './pages/Practice.jsx';
 import PracticeRun from './pages/PracticeRun.jsx';
 import Checkin from './pages/Checkin.jsx';
 import VnpayReturn from './pages/VnpayReturn.jsx';
+import { tx, useLang } from './i18n.jsx';
 // The 3D page is heavy (three.js), so it is only loaded when the user opens it
 const View3D = lazy(() => import('./pages/View3D.jsx'));
 
@@ -30,8 +32,8 @@ function ComingSoon({ title }) {
   return (
     <div>
       <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="mt-3 text-base text-muted dark:text-muted-night">Tính năng này sẽ được làm ở bước sau.</p>
-      <Link to="/" className="mt-4 inline-block text-base underline">Về trang chủ</Link>
+      <p className="mt-3 text-base text-muted dark:text-muted-night">{tx('Tính năng này sẽ được làm ở bước sau.')}</p>
+      <Link to="/" className="mt-4 inline-block text-base underline">{tx('Về trang chủ')}</Link>
     </div>
   );
 }
@@ -40,7 +42,7 @@ function ComingSoon({ title }) {
 function RequireAuth({ children }) {
   const { user, ready } = useAuth();
   const location = useLocation();
-  if (!ready) return <p className="text-sm text-muted dark:text-muted-night">Đang tải…</p>;
+  if (!ready) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải…')}</p>;
   if (!user) return <Navigate to="/dang-nhap" replace state={{ from: location.pathname + location.search }} />;
   return children;
 }
@@ -50,9 +52,16 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false); // open the menu (mobile)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   const { pathname } = useLocation();
-  // Seasonal effect: 'auto' follows the current month, 'off' disables it, or a fixed season key
-  const [seasonMode, setSeasonMode] = useState(() => localStorage.getItem('season') || 'auto');
-  const changeSeason = (mode) => { setSeasonMode(mode); localStorage.setItem('season', mode); };
+  useLang(); // re-render the whole tree when the language changes
+  const { user } = useAuth();
+  // Seasonal effect, set site-wide by the admin: 'auto' follows the current month, 'off' disables it, or a fixed season
+  const [seasonMode, setSeasonMode] = useState('auto');
+  useEffect(() => { api('/site-settings').then((s) => setSeasonMode(s.season || 'auto')).catch(() => {}); }, []);
+  const changeSeason = async (mode) => {
+    const prev = seasonMode;
+    setSeasonMode(mode);
+    try { await put('/site-settings/season', { season: mode }); } catch { setSeasonMode(prev); }
+  };
   const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const season = seasonMode === 'off' ? null : seasonMode === 'auto' ? (reducedMotion ? null : seasonOf()) : seasonMode;
 
@@ -66,7 +75,7 @@ export default function App() {
   // 3D preview: full screen, without sidebar and header
   if (/^\/su-kien\/[^/]+\/xem-thu$/.test(pathname)) {
     return (
-      <Suspense fallback={<div className="fixed inset-0 z-50 flex items-center justify-center bg-black text-white">Đang tải cảnh 3D…</div>}>
+      <Suspense fallback={<div className="fixed inset-0 z-50 flex items-center justify-center bg-black text-white">{tx('Đang tải cảnh 3D…')}</div>}>
         <Routes><Route path="/su-kien/:key/xem-thu" element={<View3D />} /></Routes>
       </Suspense>
     );
@@ -77,11 +86,11 @@ export default function App() {
 
   return (
     <div className="min-h-screen md:flex">
-      <Sidebar collapsed={collapsed} drawerOpen={drawerOpen}
+      <Sidebar collapsed={collapsed} drawerOpen={drawerOpen} dark={dark} onToggleTheme={toggleTheme}
         onToggleCollapse={() => setCollapsed((c) => !c)} onClose={() => setDrawerOpen(false)} />
       <div className="min-w-0 flex-1">
-        <Header dark={dark} collapsed={collapsed} onMenu={() => setDrawerOpen(true)} onToggleTheme={toggleTheme}
-          seasonMode={seasonMode} season={season} onSeason={changeSeason} />
+        <Header collapsed={collapsed} onMenu={() => setDrawerOpen(true)}
+          seasonMode={user?.role === 'admin' ? seasonMode : null} season={season} onSeason={changeSeason} />
         <main className="mx-auto max-w-[88rem] px-4 pb-12 pt-6 md:px-9">
           <Routes>
             <Route path="/" element={<Home />} />
@@ -101,7 +110,7 @@ export default function App() {
             <Route path="/luyen-san-ve" element={<Practice />} />
             <Route path="/luyen-san-ve/:key" element={<PracticeRun />} />
             <Route path="/trang/:slug" element={<InfoPage />} />
-            <Route path="*" element={<ComingSoon title="Không tìm thấy trang" />} />
+            <Route path="*" element={<ComingSoon title={tx('Không tìm thấy trang')} />} />
           </Routes>
         </main>
         <Footer />

@@ -3,6 +3,7 @@ import { formatDateTime } from '../format.js';
 import { DIFFICULTY, queueSize } from '../lib/rush.js';
 import Icon from './Icon.jsx';
 import { btnPrimary } from './ui.js';
+import { locale, tx } from '../i18n.jsx';
 
 const LOBBY_SECONDS = 5;
 const READY_SECONDS = 10;
@@ -15,7 +16,7 @@ const TIPS = [
   'Mỗi đơn hàng có giới hạn số vé, mua cho nhóm bạn hãy chia nhau đặt.',
 ];
 
-const nf = new Intl.NumberFormat('vi-VN');
+const nf = { format: (n) => new Intl.NumberFormat(locale()).format(n) };
 
 // Simulated virtual queue shown before the seat map: lobby countdown -> queue position -> "your turn".
 export default function WaitingRoom({ event, venue, zones, onEnter, onSkip, difficulty = 'normal', practice = false }) {
@@ -101,8 +102,8 @@ export default function WaitingRoom({ event, venue, zones, onEnter, onSkip, diff
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-soft opacity-75 motion-reduce:animate-none" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-soft" />
             </span>
-            Phòng chờ mua vé
-            {practice && <span className="rounded-md bg-white/15 px-2 py-0.5 text-[0.65rem] tracking-widest text-white">Luyện tập · {cfg.label}</span>}
+            {tx('Phòng chờ mua vé')}
+            {practice && <span className="rounded-md bg-white/15 px-2 py-0.5 text-[0.65rem] tracking-widest text-white">{tx('Luyện tập ·')} {cfg.label}</span>}
           </p>
           <h1 className="mt-3 text-2xl font-bold leading-tight sm:text-3xl">{event.title}</h1>
           <p className="mt-1 text-sm text-neutral-300">{venue.name} · {formatDateTime(event.starts_at)}</p>
@@ -111,42 +112,42 @@ export default function WaitingRoom({ event, venue, zones, onEnter, onSkip, diff
         <div className="border-t border-white/10 px-6 py-7 text-center sm:px-8" aria-live="polite">
           {phase === 'lobby' && (
             <>
-              <p className="text-sm text-neutral-300">Cổng vào mở sau</p>
+              <p className="text-sm text-neutral-300">{tx('Cổng vào mở sau')}</p>
               <p className="mt-1 font-mono text-6xl font-bold tabular-nums">00:0{lobby}</p>
-              <p className="mt-3 text-sm text-neutral-300">Bạn đã vào phòng chờ. Vị trí xếp hàng sẽ được chia ngẫu nhiên khi cổng mở.</p>
+              <p className="mt-3 text-sm text-neutral-300">{tx('Bạn đã vào phòng chờ. Vị trí xếp hàng sẽ được chia ngẫu nhiên khi cổng mở.')}</p>
             </>
           )}
           {phase === 'queue' && (
             <>
-              <p className="text-sm text-neutral-300">Số người đứng trước bạn</p>
+              <p className="text-sm text-neutral-300">{tx('Số người đứng trước bạn')}</p>
               <p className="mt-1 font-mono text-6xl font-bold tabular-nums">{nf.format(ahead)}</p>
               <p className="mt-3 text-sm text-neutral-300">
-                Thời gian chờ ước tính: khoảng {waitMin} phút · {nf.format(behind)} người đang xếp hàng sau bạn
+                {tx('Thời gian chờ ước tính: khoảng')} {waitMin} {tx('phút ·')} {nf.format(behind)} {tx('người đang xếp hàng sau bạn')}
               </p>
             </>
           )}
           {phase === 'ready' && (
             <>
               <p className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand text-ink"><Icon name="check" className="h-9 w-9" /></p>
-              <p className="mt-4 text-3xl font-bold">Đến lượt bạn!</p>
-              <p className="mt-2 text-sm text-neutral-300">Bạn có {Math.round(cfg.select / 60)} phút để chọn ghế. Tự động vào sau {ready} giây.</p>
-              <button type="button" onClick={onEnter} className={`${btnPrimary} mx-auto mt-5`}>Vào chọn ghế ngay</button>
+              <p className="mt-4 text-3xl font-bold">{tx('Đến lượt bạn!')}</p>
+              <p className="mt-2 text-sm text-neutral-300">{tx('Bạn có')} {Math.round(cfg.select / 60)} {tx('phút để chọn ghế. Tự động vào sau')} {ready} {tx('giây.')}</p>
+              <button type="button" onClick={onEnter} className={`${btnPrimary} mx-auto mt-5`}>{tx('Vào chọn ghế ngay')}</button>
             </>
           )}
 
-          <div className="mt-6 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Tiến độ hàng chờ"
+          <div className="mt-6 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label={tx('Tiến độ hàng chờ')}
             aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
             <div className="h-full rounded-full bg-gradient-to-r from-brand to-brand-soft transition-[width] duration-300" style={{ width: `${progress}%` }} />
           </div>
-          {phase === 'queue' && <p className="mt-4 text-sm text-neutral-200">{TIPS[tip]}</p>}
+          {phase === 'queue' && <p className="mt-4 text-sm text-neutral-200">{tx(TIPS[tip])}</p>}
         </div>
       </div>
 
       <section aria-labelledby="stock-h" className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-night-line dark:bg-night-surface">
         <h2 id="stock-h" className="flex items-center gap-2 text-base font-bold">
-          <Icon name="fire" className="h-5 w-5 text-[#E53935]" /> Tình trạng vé trực tiếp
+          <Icon name="fire" className="h-5 w-5 text-[#E53935]" /> {tx('Tình trạng vé trực tiếp')}
         </h2>
-        <p className="text-sm text-muted dark:text-muted-night">Những người đứng trước bạn đang mua vé.</p>
+        <p className="text-sm text-muted dark:text-muted-night">{tx('Những người đứng trước bạn đang mua vé.')}</p>
         <ul className="mt-4 flex flex-col gap-3">
           {stock.map((t) => {
             const pct = t.all ? Math.round((t.free / t.all) * 100) : 0;
@@ -157,7 +158,7 @@ export default function WaitingRoom({ event, venue, zones, onEnter, onSkip, diff
                     <span className="h-3 w-3 rounded-full" style={{ background: t.color }} aria-hidden="true" />{t.name}
                   </span>
                   <span className={pct <= 15 ? 'font-bold text-[#E53935]' : 'text-muted dark:text-muted-night'}>
-                    {pct === 0 ? 'Hết vé' : `Còn ${pct}%`}
+                    {pct === 0 ? tx('Hết vé') : tx('Còn {pct}%', { pct })}
                   </span>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-night-line">
@@ -170,7 +171,7 @@ export default function WaitingRoom({ event, venue, zones, onEnter, onSkip, diff
       </section>
 
       {onSkip && <button type="button" onClick={onSkip} className="self-center text-sm text-muted underline focus-visible:outline-2 focus-visible:outline-brand dark:text-muted-night">
-        Bỏ qua hàng chờ (chế độ dùng thử)
+        {tx('Bỏ qua hàng chờ (chế độ dùng thử)')}
       </button>}
     </div>
   );

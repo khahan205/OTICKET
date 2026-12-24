@@ -1,3 +1,4 @@
+import { tx, tmap } from '../i18n.jsx';
 // Ticket rush simulation (front-end only): waiting-room pass and seats "taken" by simulated rival buyers.
 // Everything lives in sessionStorage, so a new browser session starts a fresh rush.
 
@@ -10,12 +11,12 @@ export const SELECT_WINDOW = 8 * 60; // seconds a buyer may spend choosing seats
 //  queue: crowd multiplier and duration range (ms); rivals: delay range between rival purchases (ms) while picking
 //  cap: share of free seats rivals may take; select / hold: time limits (s); conflict: chance a hold loses a seat
 //  to a faster buyer; payFail: chance the first payment attempt is dropped by an overloaded gateway
-export const DIFFICULTY = {
+export const DIFFICULTY = tmap({
   easy: { label: 'Dễ', note: 'Hàng chờ ngắn, ít người tranh ghế', queue: 0.5, dur: [9000, 13000], rivals: [3000, 5000], cap: 0.25, select: 10 * 60, hold: 10 * 60, conflict: 0, payFail: 0 },
   normal: { label: 'Thường', note: 'Giống một đợt mở bán bình thường', queue: 1, dur: [16000, 26000], rivals: [1800, 4400], cap: 0.45, select: 8 * 60, hold: 10 * 60, conflict: 0.12, payFail: 0 },
   hard: { label: 'Khó', note: 'Concert hot: ghế đẹp hết rất nhanh, cổng thanh toán quá tải', queue: 2, dur: [24000, 34000], rivals: [800, 1900], cap: 0.65, select: 5 * 60, hold: 6 * 60, conflict: 0.25, payFail: 0.3 },
   insane: { label: 'Siêu khó', note: 'Như ngày mở bán của siêu sao: vài phút là cháy vé', queue: 4, dur: [32000, 44000], rivals: [350, 900], cap: 0.85, select: 3 * 60, hold: 4 * 60, conflict: 0.4, payFail: 0.5 },
-};
+});
 
 function read(k) {
   try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; }
@@ -107,7 +108,7 @@ export function savePractice(run) {
 export function formatDuration(sec) {
   const s = Math.max(0, Math.round(sec));
   const m = Math.floor(s / 60);
-  return m ? `${m} phút ${String(s % 60).padStart(2, '0')} giây` : `${s} giây`;
+  return m ? tx('{m} phút {v0} giây', { m, v0: String(s % 60).padStart(2, '0') }) : tx('{s} giây', { s });
 }
 
 export const GRADE_STYLE = {

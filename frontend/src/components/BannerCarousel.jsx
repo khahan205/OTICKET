@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { bannerSources, formatDate } from '../format.js';
 import Icon from './Icon.jsx';
 import Img from './Img.jsx';
+import { tx } from '../i18n.jsx';
 
 const arrow = 'absolute top-1/2 z-10 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-white md:flex';
 
@@ -42,28 +43,28 @@ export default function BannerCarousel({ items }) {
 
   if (!items.length) {
     return (
-      <section aria-label="Giới thiệu" className="glow-bg flex aspect-[21/7] items-center rounded-3xl bg-ink px-10 text-white">
+      <section aria-label={tx('Giới thiệu')} className="glow-bg flex aspect-[21/7] items-center rounded-3xl bg-ink px-10 text-white">
         <div>
-          <h2 className="text-4xl font-extrabold">Chào mừng đến OTICKET</h2>
-          <p className="mt-2 text-lg text-neutral-300">Sự kiện nổi bật sẽ xuất hiện ở đây.</p>
+          <h2 className="text-4xl font-extrabold">{tx('Chào mừng đến OTICKET')}</h2>
+          <p className="mt-2 text-lg text-neutral-300">{tx('Sự kiện nổi bật sẽ xuất hiện ở đây.')}</p>
         </div>
       </section>
     );
   }
 
   return (
-    <section aria-roledescription="carousel" aria-label="Sự kiện nổi bật" className="relative"
+    <section aria-roledescription="carousel" aria-label={tx('Sự kiện nổi bật')} className="relative"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       {pages > 1 && (
         <>
-          <button type="button" className={`${arrow} -left-3`} onClick={() => go(page - 1)} aria-label="Banner trước"><Icon name="left" /></button>
+          <button type="button" className={`${arrow} -left-3`} onClick={() => go(page - 1)} aria-label={tx('Banner trước')}><Icon name="left" /></button>
           <button type="button" className={`${arrow} -right-3`} onClick={() => go(page + 1)} aria-label="Banner sau"><Icon name="right" /></button>
         </>
       )}
       <div ref={track} onScroll={measure} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth">
         {items.map((ev, k) => (
-          <div key={ev.id} role="group" aria-roledescription="slide" aria-label={`${k + 1} trên ${items.length}: ${ev.title}`}
+          <div key={ev.id} role="group" aria-roledescription="slide" aria-label={tx('{v0} trên {length}: {title}', { v0: k + 1, length: items.length, title: ev.title })}
             className="relative aspect-video w-full shrink-0 snap-start overflow-hidden rounded-3xl border border-white/10 md:w-[calc(50%-0.5rem)]">
             <Img sources={bannerSources(ev)} seed={ev.slug} alt={`Banner ${ev.title}`} className="absolute inset-0 h-full w-full" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-5 pt-16 text-white">
@@ -71,10 +72,10 @@ export default function BannerCarousel({ items }) {
               <p className="text-sm text-neutral-200">{[formatDate(ev.starts_at), ev.venue_city].filter(Boolean).join(' · ')}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link to={`/su-kien/${ev.slug}`} className="flex h-10 items-center rounded-lg bg-white px-4 text-sm font-semibold text-ink hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-brand">
-                  Xem chi tiết
+                  {tx('Xem chi tiết')}
                 </Link>
                 <Link to={`/su-kien/${ev.slug}/xem-thu`} className="flex h-10 items-center gap-1.5 rounded-lg border border-white/40 bg-black/30 px-4 text-sm font-semibold hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-white">
-                  <Icon name="eye" className="h-5 w-5" /> Xem thử 3D
+                  <Icon name="eye" className="h-5 w-5" /> {tx('Xem thử 3D')}
                 </Link>
               </div>
             </div>

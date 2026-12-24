@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import * as THREE from 'three';
 import { buildVenueScene } from '../lib/venueScene.js';
 import { MAX_PITCH, MAX_YAW_OFFSET, MIN_PITCH, baseAngles, clamp, eyeOf } from '../lib/viewRig.js';
+import { tx } from '../i18n.jsx';
 
 const TWEEN_MS = 700;
 const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2);
@@ -160,7 +161,7 @@ const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, 
     <div ref={mountRef} className="absolute inset-0 bg-black">
       {status === 'unsupported' && (
         <div role="alert" className="flex h-full items-center justify-center p-8 text-center text-lg text-neutral-300">
-          Thiết bị hoặc trình duyệt này không hỗ trợ WebGL nên chưa xem thử 3D được. Hãy thử trình duyệt khác hoặc bật tăng tốc phần cứng.
+          {tx('Thiết bị hoặc trình duyệt này không hỗ trợ WebGL nên chưa xem thử 3D được. Hãy thử trình duyệt khác hoặc bật tăng tốc phần cứng.')}
         </div>
       )}
     </div>

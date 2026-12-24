@@ -1,3 +1,4 @@
+import { tmap } from '../i18n.jsx';
 import { useEffect, useRef } from 'react';
 
 // Seasonal overlay drawn on a full-screen canvas that ignores the mouse:
@@ -7,12 +8,12 @@ import { useEffect, useRef } from 'react';
 //   winter – falling snow
 // Seasons follow the Vietnamese calendar convention: Feb–Apr spring, May–Jul summer, Aug–Oct autumn, Nov–Jan winter.
 
-export const SEASONS = [
+export const SEASONS = tmap([
   { key: 'spring', label: 'Mùa xuân', icon: 'flower', effect: 'Cánh hoa rơi' },
   { key: 'summer', label: 'Mùa hè', icon: 'sun', effect: 'Nắng chiếu' },
   { key: 'autumn', label: 'Mùa thu', icon: 'leaf', effect: 'Lá phong rơi' },
   { key: 'winter', label: 'Mùa đông', icon: 'snow', effect: 'Tuyết rơi' },
-];
+]);
 
 export function seasonOf(date = new Date()) {
   const m = date.getMonth() + 1;

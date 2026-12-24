@@ -1,3 +1,4 @@
+import { tmap } from '../i18n.jsx';
 import * as THREE from 'three';
 import { convexHull, inflate } from './geometry.js';
 
@@ -38,10 +39,10 @@ const THEMES = {
   },
 };
 
-export const STICK_COLORS = [
+export const STICK_COLORS = tmap([
   { name: 'Xanh neon', hex: '#39FF7A' }, { name: 'Trắng', hex: '#FFFFFF' }, { name: 'Xanh dương', hex: '#38BDF8' },
   { name: 'Vàng', hex: '#FACC15' }, { name: 'Đỏ', hex: '#F87171' },
-];
+]);
 
 function box(w, h, d, color, { basic = false, x = 0, y = 0, z = 0 } = {}) {
   const mat = basic ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color });

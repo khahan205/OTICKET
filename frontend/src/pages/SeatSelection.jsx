@@ -11,6 +11,7 @@ import { byQuantity, quantityHint, quantityUnit } from '../lib/assignment.js';
 import { centerSeat, flattenZones } from '../lib/viewRig.js';
 import { DIFFICULTY, dropPass, grantPass, loadGhosts, passLeft, rivalName, rivalPurchase, saveGhosts, withGhosts } from '../lib/rush.js';
 import useCountdown from '../useCountdown.js';
+import { locale, tx } from '../i18n.jsx';
 
 const Venue3D = lazy(() => import('../components/Venue3D.jsx'));
 
@@ -119,7 +120,7 @@ export default function SeatSelection({ practice = null }) {
     if (!seat || seat[4] === 1 || byQuantity(zone)) return;
     const next = new Map(picked);
     if (next.has(id)) next.delete(id);
-    else if (picked.size + standingTotal >= max) { setMsg(`Mỗi đơn hàng được mua tối đa ${max} vé`); return; }
+    else if (picked.size + standingTotal >= max) { setMsg(tx('Mỗi đơn hàng được mua tối đa {max} vé', { max })); return; }
     else next.set(id, { id, label: seat[1], zone });
     setPicked(next);
   };
@@ -130,7 +131,7 @@ export default function SeatSelection({ practice = null }) {
     const free = z.seats.filter((s) => s[4] !== 1).length;
     const others = count - (standing[code] || 0);
     const clamped = Math.max(0, Math.min(qty, free, max - others));
-    if (qty > clamped && qty > 0) setMsg(qty > free ? `Khu này chỉ còn ${free} chỗ` : `Mỗi đơn hàng được mua tối đa ${max} vé`);
+    if (qty > clamped && qty > 0) setMsg(qty > free ? tx('Khu này chỉ còn {free} chỗ', { free }) : tx('Mỗi đơn hàng được mua tối đa {max} vé', { max }));
     setStanding((s) => ({ ...s, [code]: clamped }));
   };
 
@@ -147,7 +148,7 @@ export default function SeatSelection({ practice = null }) {
         setGhosts((g) => new Set(g).add(gone));
         setPicked((p) => { const n = new Map(p); n.delete(gone); return n; });
         setLost((n) => n + 1);
-        setMsg(`Ghế ${label} vừa bị người khác giữ trước bạn vài giây. Hãy chọn ghế khác rồi thử lại.`);
+        setMsg(tx('Ghế {label} vừa bị người khác giữ trước bạn vài giây. Hãy chọn ghế khác rồi thử lại.', { label }));
         setBusy(false);
         return;
       }
@@ -155,7 +156,7 @@ export default function SeatSelection({ practice = null }) {
         const z = zoneByCode.get(code);
         const free = z ? z.seats.filter((st) => st[4] !== 1).length : 0;
         if (q > free) {
-          setMsg(`Khu ${z.zone_name} chỉ còn ${free} chỗ, không đủ ${q} vé bạn chọn.`);
+          setMsg(tx('Khu {zone_name} chỉ còn {free} chỗ, không đủ {q} vé bạn chọn.', { zone_name: z.zone_name, free, q }));
           setStanding((st) => ({ ...st, [code]: free }));
           setBusy(false);
           return;
@@ -247,12 +248,12 @@ export default function SeatSelection({ practice = null }) {
             const prev = announced.current.get(z.zone_code) ?? 100;
             if (level < prev) {
               announced.current.set(z.zone_code, level);
-              toast(level === 0 ? `Khu ${z.zone_name} đã hết vé` : `Khu ${z.zone_name} sắp hết vé, chỉ còn ${pct}%`, 'hot');
+              toast(level === 0 ? tx('Khu {zone_name} đã hết vé', { zone_name: z.zone_name }) : tx('Khu {zone_name} sắp hết vé, chỉ còn {pct}%', { zone_name: z.zone_name, pct }), 'hot');
             } else if (z.zone_code === c.focus || Math.random() < 0.3) {
               const what = byQuantity(z)
-                ? `${buy.ids.length} vé khu ${z.zone_name}`
+                ? tx('{length} vé khu {zone_name}', { length: buy.ids.length, zone_name: z.zone_name })
                 : buy.ids.map((id) => z.seats.find((s) => s[0] === id)?.[1]).join(', ');
-              toast(`${rivalName()} vừa giữ ${what}`);
+              toast(tx('{v0} vừa giữ {what}', { v0: rivalName(), what }));
             }
           }
         }
@@ -266,14 +267,14 @@ export default function SeatSelection({ practice = null }) {
     return () => clearTimeout(timer);
   }, [data, gate === 'expired' || !gate, cap, key, max]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (error) return <p role="alert" className="text-base">{error}. <Link to="/" className="underline">Về trang chủ</Link></p>;
-  if (!data) return <p className="text-sm text-muted dark:text-muted-night">Đang tải sơ đồ ghế…</p>;
+  if (error) return <p role="alert" className="text-base">{error}. <Link to="/" className="underline">{tx('Về trang chủ')}</Link></p>;
+  if (!data) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải sơ đồ ghế…')}</p>;
   if (data.event.sale_state !== 'on_sale' && !practice) {
     return (
       <div>
         <h1 className="text-2xl font-bold">{data.event.title}</h1>
-        <p className="mt-3 text-base text-muted dark:text-muted-night">Sự kiện này hiện không mở bán vé.</p>
-        <Link to={`/su-kien/${data.event.slug}`} className="mt-4 inline-block underline">Về trang sự kiện</Link>
+        <p className="mt-3 text-base text-muted dark:text-muted-night">{tx('Sự kiện này hiện không mở bán vé.')}</p>
+        <Link to={`/su-kien/${data.event.slug}`} className="mt-4 inline-block underline">{tx('Về trang sự kiện')}</Link>
       </div>
     );
   }
@@ -282,7 +283,7 @@ export default function SeatSelection({ practice = null }) {
     return (
       <div className="flex flex-col gap-6">
         {practice
-          ? <button type="button" onClick={practice.onQuit} className="self-start text-sm underline">← Dừng luyện tập</button>
+          ? <button type="button" onClick={practice.onQuit} className="self-start text-sm underline">{tx('← Dừng luyện tập')}</button>
           : <Link to={`/su-kien/${data.event.slug}`} className="text-sm underline">← {data.event.title}</Link>}
         <WaitingRoom event={data.event} venue={data.venue} zones={zones} onEnter={enterFromQueue}
           onSkip={practice ? null : skipQueue} difficulty={practice?.difficulty} practice={!!practice} />
@@ -298,24 +299,24 @@ export default function SeatSelection({ practice = null }) {
       <Steps current={1} />
       <div>
         {practice
-          ? <button type="button" onClick={practice.onQuit} className="text-sm underline">← Dừng luyện tập</button>
+          ? <button type="button" onClick={practice.onQuit} className="text-sm underline">{tx('← Dừng luyện tập')}</button>
           : <Link to={`/su-kien/${data.event.slug}`} className="text-sm underline">← {data.event.title}</Link>}
-        <h1 className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-bold">Chọn ghế
-          {practice && <span className="rounded-lg bg-brand/15 px-2.5 py-1 text-sm font-semibold text-[#007A33] dark:text-brand-soft">Luyện tập · {cfg.label}</span>}
+        <h1 className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-bold">{tx('Chọn ghế')}
+          {practice && <span className="rounded-lg bg-brand/15 px-2.5 py-1 text-sm font-semibold text-[#007A33] dark:text-brand-soft">{tx('Luyện tập ·')} {cfg.label}</span>}
         </h1>
         <p className="text-sm text-muted dark:text-muted-night">{data.venue.name} · {formatDateTime(data.event.starts_at)}</p>
         {data.event.member_presale && (
           <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-brand/15 px-4 py-1.5 text-sm font-semibold text-[#007A33] dark:text-brand-soft">
-            <Icon name="star" className="h-4 w-4" /> Bạn đang mua sớm nhờ thẻ thành viên
+            <Icon name="star" className="h-4 w-4" /> {tx('Bạn đang mua sớm nhờ thẻ thành viên')}
           </p>
         )}
       </div>
 
       {data.my_order && holdLeft > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand p-4 text-sm">
-          <span>Bạn đang giữ {data.my_order.seat_ids.length} chỗ, còn <b>{formatCountdown(holdLeft)}</b>.</span>
-          <Link to={`/thong-tin/${data.my_order.order_code}`} className="font-semibold underline">Tiếp tục với lượt giữ này</Link>
-          <span className="text-muted dark:text-muted-night">Hoặc chọn lại bên dưới để thay thế.</span>
+          <span>{tx('Bạn đang giữ')} {data.my_order.seat_ids.length} {tx('chỗ, còn')} <b>{formatCountdown(holdLeft)}</b>.</span>
+          <Link to={`/thong-tin/${data.my_order.order_code}`} className="font-semibold underline">{tx('Tiếp tục với lượt giữ này')}</Link>
+          <span className="text-muted dark:text-muted-night">{tx('Hoặc chọn lại bên dưới để thay thế.')}</span>
         </div>
       )}
 
@@ -323,14 +324,14 @@ export default function SeatSelection({ practice = null }) {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-[#161616] px-5 py-3 text-sm text-white">
           {selSeconds != null && (
             <span className={`flex items-center gap-2 font-semibold ${selLeft <= 60 ? 'text-[#FF6B6B]' : ''}`}>
-              <Icon name="calendar" className="h-4 w-4" /> Lượt chọn ghế còn <b className="font-mono text-base tabular-nums">{formatCountdown(selLeft)}</b>
+              <Icon name="calendar" className="h-4 w-4" /> {tx('Lượt chọn ghế còn')} <b className="font-mono text-base tabular-nums">{formatCountdown(selLeft)}</b>
             </span>
           )}
           {viewers > 0 && <span className="flex items-center gap-2 text-neutral-300">
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#E53935] motion-reduce:animate-none" aria-hidden="true" />
-            {viewers.toLocaleString('vi-VN')} người đang chọn ghế cùng bạn
+            {viewers.toLocaleString(locale())} {tx('người đang chọn ghế cùng bạn')}
           </span>}
-          {ghosts.size > 0 && <span className="text-neutral-300">{ghosts.size.toLocaleString('vi-VN')} chỗ vừa được người khác giữ</span>}
+          {ghosts.size > 0 && <span className="text-neutral-300">{ghosts.size.toLocaleString(locale())} {tx('chỗ vừa được người khác giữ')}</span>}
         </div>
       )}
 
@@ -345,27 +346,27 @@ export default function SeatSelection({ practice = null }) {
       {gate === 'expired' && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="exp-h">
           <div className={`${panel} w-full max-w-md p-7 text-center`}>
-            <h2 id="exp-h" className="text-2xl font-bold">Hết lượt chọn ghế</h2>
-            <p className="mt-2 text-base text-muted dark:text-muted-night">Đã hết {Math.round(cfg.select / 60)} phút mà bạn chưa giữ ghế. Lượt của bạn được chuyển cho người tiếp theo trong hàng chờ.</p>
+            <h2 id="exp-h" className="text-2xl font-bold">{tx('Hết lượt chọn ghế')}</h2>
+            <p className="mt-2 text-base text-muted dark:text-muted-night">{tx('Đã hết')} {Math.round(cfg.select / 60)} {tx('phút mà bạn chưa giữ ghế. Lượt của bạn được chuyển cho người tiếp theo trong hàng chờ.')}</p>
             {practice
-              ? <button type="button" onClick={() => practice.onFail('select', lost)} autoFocus className={`${btnPrimary} mx-auto mt-6`}>Xem kết quả</button>
-              : <button type="button" onClick={requeue} autoFocus className={`${btnPrimary} mx-auto mt-6`}>Xếp hàng lại</button>}
+              ? <button type="button" onClick={() => practice.onFail('select', lost)} autoFocus className={`${btnPrimary} mx-auto mt-6`}>{tx('Xem kết quả')}</button>
+              : <button type="button" onClick={requeue} autoFocus className={`${btnPrimary} mx-auto mt-6`}>{tx('Xếp hàng lại')}</button>}
           </div>
         </div>
       )}
 
       <div className="flex flex-col gap-6 lg:flex-row">
-        <section aria-label="Sơ đồ ghế" className="min-w-0 flex-1 rounded-2xl bg-[#161616] p-5 text-white">
+        <section aria-label={tx('Sơ đồ ghế')} className="min-w-0 flex-1 rounded-2xl bg-[#161616] p-5 text-white">
           {focusZone ? (
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <button type="button" onClick={() => setFocus(null)}
                 className="flex h-11 items-center gap-2 rounded-xl border border-white/30 px-4 text-sm font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
-                <Icon name="left" className="h-5 w-5" /> Về sơ đồ tổng
+                <Icon name="left" className="h-5 w-5" /> {tx('Về sơ đồ tổng')}
               </button>
               <p className="text-base font-semibold">{focusZone.zone_name} <span className="font-normal text-neutral-300">· {focusZone.tier_name} · {formatPrice(focusZone.price)}</span></p>
             </div>
           ) : (
-            <p className="mb-3 text-sm text-neutral-300">Bấm vào một khu để xem và chọn chỗ.</p>
+            <p className="mb-3 text-sm text-neutral-300">{tx('Bấm vào một khu để xem và chọn chỗ.')}</p>
           )}
 
           <SeatMap zones={zones} venue={data.venue} picked={picked} focus={focus} onFocus={setFocus} onToggleSeat={toggleSeat} />
@@ -373,11 +374,11 @@ export default function SeatSelection({ practice = null }) {
           {focusZone && byQuantity(focusZone) && (
             <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl bg-white/10 p-4">
               <p className="min-w-60 flex-1 text-sm">{quantityHint(focusZone, focusFree)}</p>
-              <div className="flex items-center gap-3" role="group" aria-label={`Số vé khu ${focusZone.zone_name}`}>
-                <button type="button" aria-label="Giảm một vé" onClick={() => setQty(focus, (standing[focus] || 0) - 1)}
+              <div className="flex items-center gap-3" role="group" aria-label={tx('Số vé khu {zone_name}', { zone_name: focusZone.zone_name })}>
+                <button type="button" aria-label={tx('Giảm một vé')} onClick={() => setQty(focus, (standing[focus] || 0) - 1)}
                   className="h-11 w-11 rounded-xl border border-white/30 text-xl hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">−</button>
                 <span className="w-8 text-center text-lg font-bold" aria-live="polite">{standing[focus] || 0}</span>
-                <button type="button" aria-label="Tăng một vé" onClick={() => setQty(focus, (standing[focus] || 0) + 1)}
+                <button type="button" aria-label={tx('Tăng một vé')} onClick={() => setQty(focus, (standing[focus] || 0) + 1)}
                   className="h-11 w-11 rounded-xl border border-white/30 text-xl hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">+</button>
               </div>
             </div>
@@ -387,37 +388,37 @@ export default function SeatSelection({ practice = null }) {
         <aside className={`${panel} flex h-fit w-full flex-col gap-4 p-6 lg:sticky lg:top-24 lg:w-[26rem] lg:shrink-0`}>
           <section aria-labelledby="pv3d" className="-mx-2 -mt-2">
             <div className="mb-2 flex items-center justify-between gap-2 px-2">
-              <h2 id="pv3d" className="text-base font-bold">Góc nhìn từ ghế</h2>
+              <h2 id="pv3d" className="text-base font-bold">{tx('Góc nhìn từ ghế')}</h2>
               <button type="button" onClick={() => setShow3d((v) => !v)} aria-expanded={show3d}
-                className="text-sm font-semibold underline focus-visible:outline-2 focus-visible:outline-brand">{show3d ? 'Ẩn' : 'Hiện'}</button>
+                className="text-sm font-semibold underline focus-visible:outline-2 focus-visible:outline-brand">{show3d ? 'Ẩn' : tx('Hiện')}</button>
             </div>
             {show3d && (
               <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-black text-white">
                 {previewSeat ? (
                   <>
-                    <Suspense fallback={<p className="flex h-full items-center justify-center text-sm text-neutral-300">Đang tải cảnh 3D…</p>}>
+                    <Suspense fallback={<p className="flex h-full items-center justify-center text-sm text-neutral-300">{tx('Đang tải cảnh 3D…')}</p>}>
                       <Venue3D venue={data.venue} event={data.event} zones={data.zones} seats={flat} seat={previewSeat} crowd="full" wheelZoom={false}
-                        label={`Góc nhìn 3D từ ${previewSeat.label}, ${previewSeat.zone_name}. Kéo để nhìn quanh.`} />
+                        label={tx('Góc nhìn 3D từ {label}, {zone_name}. Kéo để nhìn quanh.', { label: previewSeat.label, zone_name: previewSeat.zone_name })} />
                     </Suspense>
                     <p className="pointer-events-none absolute left-2 top-2 max-w-[70%] truncate rounded-lg bg-black/60 px-2.5 py-1 text-xs font-semibold backdrop-blur">
                       {previewSeat.kind === 'standing' ? previewSeat.zone_name : previewSeat.label}
                     </p>
                     <Link to={`/su-kien/${data.event.slug}/xem-thu?ghe=${previewSeat.id}`} target={practice ? '_blank' : undefined}
                       className="absolute bottom-2 right-2 flex h-9 items-center gap-1.5 rounded-lg bg-black/60 px-3 text-xs font-semibold backdrop-blur hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-white">
-                      <Icon name="eye" className="h-4 w-4" /> Toàn màn hình
+                      <Icon name="eye" className="h-4 w-4" /> {tx('Toàn màn hình')}
                     </Link>
                   </>
                 ) : (
                   <p className="flex h-full items-center justify-center p-6 text-center text-sm text-neutral-300">
-                    Bấm vào một khu hoặc một ghế trên sơ đồ để xem sân khấu từ chỗ đó.
+                    {tx('Bấm vào một khu hoặc một ghế trên sơ đồ để xem sân khấu từ chỗ đó.')}
                   </p>
                 )}
               </div>
             )}
           </section>
 
-          <h2 className="text-xl font-bold">Vé đã chọn ({count}/{max})</h2>
-          {count === 0 && <p className="text-sm text-muted dark:text-muted-night">Chưa chọn vé nào. Bấm một khu trên sơ đồ để bắt đầu.</p>}
+          <h2 className="text-xl font-bold">{tx('Vé đã chọn (')}{count}/{max})</h2>
+          {count === 0 && <p className="text-sm text-muted dark:text-muted-night">{tx('Chưa chọn vé nào. Bấm một khu trên sơ đồ để bắt đầu.')}</p>}
 
           <ul className="flex flex-col gap-3">
             {[...picked.values()].map((p) => (
@@ -427,13 +428,13 @@ export default function SeatSelection({ practice = null }) {
                   <p className="text-base font-bold">{p.label}</p>
                   <p className="text-sm text-muted dark:text-muted-night">{p.zone.zone_name} · {p.zone.tier_name}</p>
                   <Link to={`/su-kien/${data.event.slug}/xem-thu?ghe=${p.id}`} target={practice ? '_blank' : undefined} className="mt-1 inline-flex items-center gap-1 text-sm font-semibold underline">
-                    <Icon name="eye" className="h-5 w-5" /> Xem thử 3D từ ghế này
+                    <Icon name="eye" className="h-5 w-5" /> {tx('Xem thử 3D từ ghế này')}
                   </Link>
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-bold">{formatPrice(p.zone.price)}</p>
                   <button type="button" onClick={() => setPicked((m) => { const n = new Map(m); n.delete(p.id); return n; })}
-                    aria-label={`Bỏ ghế ${p.label}`} className="mt-1 text-sm underline focus-visible:outline-2 focus-visible:outline-brand">Bỏ</button>
+                    aria-label={tx('Bỏ ghế {label}', { label: p.label })} className="mt-1 text-sm underline focus-visible:outline-2 focus-visible:outline-brand">{tx('Bỏ')}</button>
                 </div>
               </li>
             ))}
@@ -448,8 +449,8 @@ export default function SeatSelection({ practice = null }) {
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-bold">{formatPrice(q * z.price)}</p>
-                    <button type="button" onClick={() => setQty(code, 0)} aria-label={`Bỏ vé khu ${z.zone_name}`}
-                      className="mt-1 text-sm underline focus-visible:outline-2 focus-visible:outline-brand">Bỏ</button>
+                    <button type="button" onClick={() => setQty(code, 0)} aria-label={tx('Bỏ vé khu {zone_name}', { zone_name: z.zone_name })}
+                      className="mt-1 text-sm underline focus-visible:outline-2 focus-visible:outline-brand">{tx('Bỏ')}</button>
                   </div>
                 </li>
               );
@@ -459,12 +460,12 @@ export default function SeatSelection({ practice = null }) {
           {msg && <p role="alert" className="rounded-xl border border-brand px-4 py-3 text-sm">{msg}</p>}
 
           <div className="flex items-center justify-between text-lg">
-            <span>Tổng cộng</span><b>{formatPrice(total)}</b>
+            <span>{tx('Tổng cộng')}</span><b>{formatPrice(total)}</b>
           </div>
           <button type="button" onClick={submit} disabled={busy || count === 0} className={`${btnPrimary} w-full disabled:opacity-50`}>
-            {busy ? 'Đang giữ ghế…' : 'Tiến hành bước tiếp theo'}
+            {busy ? tx('Đang giữ ghế…') : tx('Tiến hành bước tiếp theo')}
           </button>
-          <p className="text-sm text-muted dark:text-muted-night">Ghế được giữ {Math.round(cfg.hold / 60)} phút sau khi bạn bấm nút trên. Bước tiếp theo: điền thông tin người nhận vé.</p>
+          <p className="text-sm text-muted dark:text-muted-night">{tx('Ghế được giữ')} {Math.round(cfg.hold / 60)} {tx('phút sau khi bạn bấm nút trên. Bước tiếp theo: điền thông tin người nhận vé.')}</p>
         </aside>
       </div>
     </div>

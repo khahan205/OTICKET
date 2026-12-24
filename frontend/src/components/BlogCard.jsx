@@ -1,8 +1,9 @@
+import { tmap } from '../i18n.jsx';
 import { Link } from 'react-router-dom';
 import { formatDate } from '../format.js';
 import Img from './Img.jsx';
 
-export const BLOG_LABEL = { news: 'Tin tức', tips: 'Mẹo mua vé', deals: 'Ưu đãi', recap: 'Nhìn lại' };
+export const BLOG_LABEL = tmap({ news: 'Tin tức', tips: 'Mẹo mua vé', deals: 'Ưu đãi', recap: 'Nhìn lại' });
 
 // Post cover image: the real image if there is one, otherwise a gradient background with the title
 export function BlogCover({ post, className = '', big = false }) {

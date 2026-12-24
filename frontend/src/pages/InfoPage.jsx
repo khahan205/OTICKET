@@ -1,9 +1,10 @@
 import { Link, useParams } from 'react-router-dom';
+import { tmap, tx } from '../i18n.jsx';
 import { INFO_GROUPS, SITE } from '../site.js';
 
 // Content of the info pages. Pages without content show an "updating" notice.
 // Each page: an array of sections { h: heading, p: [paragraphs] }.
-const CONTENT = {
+const CONTENT = tmap({
   'huong-dan-mua-ve': [
     { h: '1. Chọn sự kiện và suất diễn', p: ['Mở trang sự kiện, xem mục "Lịch diễn" và bấm "Mua vé ngay" ở suất bạn muốn.'] },
     { h: '2. Chọn chỗ', p: [
@@ -39,7 +40,7 @@ const CONTENT = {
     { h: 'Tùy chọn bán vé', p: ['Giới hạn số vé mỗi đơn; cho phép hoặc không cho phép bán lại (kèm giá trần); cách xếp ghế từng khu: khách tự chọn, ngẫu nhiên, hoặc theo thứ tự thanh toán.'] },
     { h: 'Liên hệ', p: [`Email ${SITE.email} hoặc hotline ${SITE.hotline}.`] },
   ],
-};
+});
 
 const ALL = INFO_GROUPS.flatMap((g) => g.pages);
 
@@ -51,8 +52,8 @@ export default function InfoPage() {
   if (!page) {
     return (
       <div>
-        <h1 className="text-2xl font-bold">Không tìm thấy trang</h1>
-        <Link to="/" className="mt-4 inline-block underline">Về trang chủ</Link>
+        <h1 className="text-2xl font-bold">{tx('Không tìm thấy trang')}</h1>
+        <Link to="/" className="mt-4 inline-block underline">{tx('Về trang chủ')}</Link>
       </div>
     );
   }
@@ -66,7 +67,7 @@ export default function InfoPage() {
         </section>
       )) : (
         <p className="text-base text-muted dark:text-muted-night">
-          Nội dung trang này đang được cập nhật. Cần hỗ trợ, vui lòng liên hệ {SITE.email} hoặc hotline {SITE.hotline}.
+          {tx('Nội dung trang này đang được cập nhật. Cần hỗ trợ, vui lòng liên hệ {email} hoặc hotline {hotline}.', { email: SITE.email, hotline: SITE.hotline })}
         </p>
       )}
     </article>

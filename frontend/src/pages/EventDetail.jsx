@@ -10,16 +10,17 @@ import { ASSIGNMENT_SHORT } from '../lib/assignment.js';
 import {
   artistSources, bannerSources, formatDate, formatPrice, formatShowTime, formatTime, parseDT,
 } from '../format.js';
+import { tx, tmap } from '../i18n.jsx';
 
 const accent = 'text-[#007A33] dark:text-brand-soft'; // accent with enough contrast on light backgrounds
 const surface = 'border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface';
 const disabledBtn = 'flex h-12 w-full items-center justify-center rounded-xl bg-neutral-200 px-5 text-sm font-semibold text-muted dark:bg-night-line dark:text-muted-night';
 
 // Buy button label by sale state
-const STATE_LABEL = {
+const STATE_LABEL = tmap({
   sold_out: 'Hết vé', closed: 'Đã đóng bán vé', ended: 'Sự kiện đã kết thúc', cancelled: 'Sự kiện đã hủy',
-};
-const SHOW_STATE_LABEL = { ...STATE_LABEL, ended: 'Suất diễn đã kết thúc' };
+});
+const SHOW_STATE_LABEL = tmap({ sold_out: 'Hết vé', closed: 'Đã đóng bán vé', cancelled: 'Sự kiện đã hủy', ended: 'Suất diễn đã kết thúc' });
 
 // Section frame with a title bar (Introduction, Artists, Schedule...)
 function Panel({ id, title, action, children, bodyClass = 'p-5' }) {
@@ -48,8 +49,8 @@ function FavoriteButton({ eventId, initial }) {
     try { setOn((await post(`/favorites/${eventId}`)).favorite); } catch { /* keep the current state */ } finally { setBusy(false); }
   };
   return (
-    <button type="button" onClick={toggle} disabled={busy} aria-pressed={on} aria-label={on ? 'Bỏ quan tâm sự kiện' : 'Quan tâm sự kiện'}
-      title={on ? 'Bỏ quan tâm' : 'Quan tâm'}
+    <button type="button" onClick={toggle} disabled={busy} aria-pressed={on} aria-label={on ? tx('Bỏ quan tâm sự kiện') : tx('Quan tâm sự kiện')}
+      title={on ? tx('Bỏ quan tâm') : tx('Quan tâm')}
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border focus-visible:outline-2 focus-visible:outline-brand ${
         on ? 'border-brand bg-brand/15 text-[#007A33] dark:text-brand-soft' : 'border-neutral-300 hover:bg-neutral-100 dark:border-night-line dark:hover:bg-night-line'}`}>
       <svg viewBox="0 0 24 24" className="h-6 w-6" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
@@ -64,12 +65,12 @@ function MemberPlans({ plans }) {
   if (!plans.length) return null;
   return (
     <section aria-labelledby="mua-som" className="rounded-2xl border border-brand/40 bg-gradient-to-r from-brand/10 to-teal-500/10 p-5">
-      <h2 id="mua-som" className="flex items-center gap-2 text-base font-bold"><Icon name="star" className={`h-5 w-5 ${accent}`} /> Mua vé sớm với thẻ thành viên</h2>
+      <h2 id="mua-som" className="flex items-center gap-2 text-base font-bold"><Icon name="star" className={`h-5 w-5 ${accent}`} /> {tx('Mua vé sớm với thẻ thành viên')}</h2>
       <ul className="mt-3 flex flex-col gap-2">
         {plans.map((p) => (
           <li key={p.slug} className="flex flex-wrap items-center justify-between gap-3 text-sm">
-            <span><b style={{ color: p.color }}>{p.name}</b> · mua sớm {p.presale_hours} giờ trước giờ mở bán · {formatPrice(p.price)}/{p.duration_months} tháng</span>
-            <Link to={`/the-thanh-vien/${p.slug}`} className="font-semibold underline">Xem thẻ</Link>
+            <span><b style={{ color: p.color }}>{p.name}</b> {tx('· mua sớm')} {p.presale_hours} {tx('giờ trước giờ mở bán ·')} {formatPrice(p.price)}/{p.duration_months} {tx('tháng')}</span>
+            <Link to={`/the-thanh-vien/${p.slug}`} className="font-semibold underline">{tx('Xem thẻ')}</Link>
           </li>
         ))}
       </ul>
@@ -86,17 +87,17 @@ function Hero({ ev }) {
   let action;
   if (ev.sale_state === 'on_sale') {
     action = single
-      ? <Link to={`/su-kien/${ev.shows[0].slug}/chon-ghe`} className={`${btnPrimary} h-12 w-full`}>Mua vé ngay</Link>
-      : <a href="#lich-dien" className={`${btnPrimary} h-12 w-full`}>Mua vé ngay</a>;
+      ? <Link to={`/su-kien/${ev.shows[0].slug}/chon-ghe`} className={`${btnPrimary} h-12 w-full`}>{tx('Mua vé ngay')}</Link>
+      : <a href="#lich-dien" className={`${btnPrimary} h-12 w-full`}>{tx('Mua vé ngay')}</a>;
   } else if (presaleShow) {
-    action = <Link to={`/su-kien/${presaleShow.slug}/chon-ghe`} className={`${btnPrimary} h-12 w-full`}>Mua sớm dành cho thành viên</Link>;
+    action = <Link to={`/su-kien/${presaleShow.slug}/chon-ghe`} className={`${btnPrimary} h-12 w-full`}>{tx('Mua sớm dành cho thành viên')}</Link>;
   } else if (ev.sale_state === 'upcoming') {
     action = (
       <div className="flex flex-col gap-2">
-        <p className={disabledBtn}>Mở bán {formatDate(next.sale_starts_at)} · {formatTime(next.sale_starts_at)}</p>
+        <p className={disabledBtn}>{tx('Mở bán')} {formatDate(next.sale_starts_at)} · {formatTime(next.sale_starts_at)}</p>
         {next.member_presale && (
           <p className={`text-center text-sm font-semibold ${accent}`}>
-            Thẻ thành viên của bạn được mua sớm từ {formatTime(next.member_presale.opens_at)}, {formatDate(next.member_presale.opens_at)}
+            {tx('Thẻ thành viên của bạn được mua sớm từ')} {formatTime(next.member_presale.opens_at)}, {formatDate(next.member_presale.opens_at)}
           </p>
         )}
       </div>
@@ -116,7 +117,7 @@ function Hero({ ev }) {
           <Icon name="calendar" className="mt-0.5 h-5 w-5 shrink-0" />
           <span>
             {formatShowTime(next.starts_at, next.ends_at)}
-            {more > 0 && <span className="font-normal text-muted dark:text-muted-night"> (+ {more} suất diễn khác)</span>}
+            {more > 0 && <span className="font-normal text-muted dark:text-muted-night"> (+ {more} {tx('suất diễn khác)')}</span>}
           </span>
         </p>
         <div className="flex items-start gap-2 text-sm">
@@ -129,12 +130,12 @@ function Hero({ ev }) {
         <div className="mt-auto flex flex-col gap-3 border-t border-neutral-200 pt-5 dark:border-night-line">
           {ev.min_price != null && (
             <a href="#lich-dien" className="flex items-center gap-2 text-base font-bold">
-              Giá từ <span className={`text-2xl font-extrabold ${accent}`}>{formatPrice(ev.min_price)}</span>
+              {tx('Giá từ')} <span className={`text-2xl font-extrabold ${accent}`}>{formatPrice(ev.min_price)}</span>
               <Icon name="right" className="h-5 w-5" />
             </a>
           )}
           {action}
-          <Link to={`/su-kien/${next.slug}/xem-thu`} className={`${btnOutline} h-12 w-full text-sm`}><Icon name="eye" className="h-5 w-5" /> Xem thử 3D</Link>
+          <Link to={`/su-kien/${next.slug}/xem-thu`} className={`${btnOutline} h-12 w-full text-sm`}><Icon name="eye" className="h-5 w-5" /> {tx('Xem thử 3D')}</Link>
         </div>
       </div>
       <div className="relative min-h-56 overflow-hidden rounded-b-3xl border border-neutral-200 lg:rounded-r-3xl lg:rounded-bl-none lg:border-l-0 dark:border-night-line">
@@ -166,12 +167,12 @@ function Intro({ ev }) {
   if (!ev.description && !ev.intro_images.length) return null;
   const clipped = long && !open;
   return (
-    <Panel id="gioi-thieu" title="Giới thiệu" bodyClass="relative p-5">
+    <Panel id="gioi-thieu" title={tx('Giới thiệu')} bodyClass="relative p-5">
       <div style={clipped ? { maxHeight: LIMIT, overflow: 'hidden' } : undefined}>
         <div ref={inner} className="flex flex-col gap-5">
           {ev.description && <p className="whitespace-pre-line text-base leading-8 text-muted dark:text-muted-night">{ev.description}</p>}
           {ev.intro_images.map((src, i) => (
-            <img key={src} src={src} alt={`Ảnh giới thiệu ${i + 1} của ${ev.title}`} loading="lazy" className="mx-auto w-full max-w-3xl rounded-xl" />
+            <img key={src} src={src} alt={tx('Ảnh giới thiệu {v0} của {title}', { v0: i + 1, title: ev.title })} loading="lazy" className="mx-auto w-full max-w-3xl rounded-xl" />
           ))}
         </div>
       </div>
@@ -179,7 +180,7 @@ function Intro({ ev }) {
       {long && (
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
           className="mx-auto mt-4 flex items-center gap-1 text-sm font-semibold underline">
-          {open ? 'Thu gọn' : 'Xem thêm'} <Icon name="down" className={`h-5 w-5 transition-transform ${open ? 'rotate-180' : ''}`} />
+          {open ? tx('Thu gọn') : tx('Xem thêm')} <Icon name="down" className={`h-5 w-5 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
       )}
     </Panel>
@@ -193,11 +194,11 @@ function Artists({ artists }) {
   const shown = artists.slice(0, 3);
   const rest = artists.length - shown.length;
   const names = shown.map((a) => a.name);
-  const text = rest > 0 ? `${names.join(', ')} và ${rest} người khác`
-    : names.length > 1 ? `${names.slice(0, -1).join(', ')} và ${names.at(-1)}` : names[0];
+  const text = rest > 0 ? tx('{v0} và {rest} người khác', { v0: names.join(', '), rest })
+    : names.length > 1 ? tx('{v0} và {v1}', { v0: names.slice(0, -1).join(', '), v1: names.at(-1) }) : names[0];
 
   return (
-    <Panel id="nghe-si" title="Nghệ sĩ tham gia" bodyClass="p-5">
+    <Panel id="nghe-si" title={tx('Nghệ sĩ tham gia')} bodyClass="p-5">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center pl-3" aria-hidden="true">
           {shown.map((a) => (
@@ -209,17 +210,17 @@ function Artists({ artists }) {
         </div>
         <p className="min-w-0 flex-1 text-base font-semibold">{text}</p>
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`text-sm font-semibold ${accent}`}>
-          {open ? 'Thu gọn' : 'Xem thêm'}
+          {open ? tx('Thu gọn') : tx('Xem thêm')}
         </button>
       </div>
       {open && (
         <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {artists.map((a) => (
             <li key={a.id} className="flex items-center gap-3 rounded-xl bg-neutral-100 p-3 dark:bg-night-line">
-              <Img sources={artistSources(a)} seed={a.slug} alt={`Ảnh ${a.name}`} className="h-14 w-14 shrink-0 rounded-full" />
+              <Img sources={artistSources(a)} seed={a.slug} alt={tx('Ảnh {name}', { name: a.name })} className="h-14 w-14 shrink-0 rounded-full" />
               <div className="min-w-0">
                 <p className="truncate font-bold">{a.name}</p>
-                <p className="text-sm text-muted dark:text-muted-night">{a.genre || (a.is_headliner ? 'Nghệ sĩ chính' : 'Khách mời')}</p>
+                <p className="text-sm text-muted dark:text-muted-night">{a.genre || (a.is_headliner ? tx('Nghệ sĩ chính') : tx('Khách mời'))}</p>
               </div>
             </li>
           ))}
@@ -245,7 +246,7 @@ function TierRow({ t }) {
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <p className={`text-sm font-bold ${accent}`}>{formatPrice(t.price)}</p>
-        {soldOut && <span className="rounded-md bg-brand/15 px-2 py-0.5 text-xs font-bold text-[#007A33] dark:text-brand-soft">Hết vé</span>}
+        {soldOut && <span className="rounded-md bg-brand/15 px-2 py-0.5 text-xs font-bold text-[#007A33] dark:text-brand-soft">{tx('Hết vé')}</span>}
       </div>
     </li>
   );
@@ -254,12 +255,12 @@ function TierRow({ t }) {
 function ShowRow({ show, open, onToggle, maxTickets }) {
   const presale = show.sale_state === 'upcoming' && show.member_presale;
   const action = show.sale_state === 'on_sale'
-    ? <Link to={`/su-kien/${show.slug}/chon-ghe`} className={`${btnPrimary} h-11 px-5 text-sm`}>Mua vé ngay</Link>
+    ? <Link to={`/su-kien/${show.slug}/chon-ghe`} className={`${btnPrimary} h-11 px-5 text-sm`}>{tx('Mua vé ngay')}</Link>
     : presale?.open
-      ? <Link to={`/su-kien/${show.slug}/chon-ghe`} className={`${btnPrimary} h-11 px-5 text-sm`}>Mua sớm (thành viên)</Link>
+      ? <Link to={`/su-kien/${show.slug}/chon-ghe`} className={`${btnPrimary} h-11 px-5 text-sm`}>{tx('Mua sớm (thành viên)')}</Link>
     : show.sale_state === 'upcoming'
       ? <span className="rounded-xl bg-neutral-200 px-4 py-2.5 text-sm font-semibold text-muted dark:bg-night-line dark:text-muted-night">
-          {presale ? `Thành viên mua sớm từ ${formatDate(presale.opens_at)}` : `Mở bán ${formatDate(show.sale_starts_at)}`}
+          {presale ? tx('Thành viên mua sớm từ {v0}', { v0: formatDate(presale.opens_at) }) : tx('Mở bán {v0}', { v0: formatDate(show.sale_starts_at) })}
         </span>
       : <span className="rounded-xl bg-neutral-200 px-4 py-2.5 text-sm font-semibold text-muted dark:bg-night-line dark:text-muted-night">{SHOW_STATE_LABEL[show.sale_state]}</span>;
   return (
@@ -274,9 +275,9 @@ function ShowRow({ show, open, onToggle, maxTickets }) {
       {open && (
         <div className="px-5 pb-5">
           <p className="mb-3 text-sm text-muted dark:text-muted-night">
-            {show.doors_open_at ? `Mở cửa ${formatTime(show.doors_open_at)} · ` : ''}Tối đa {maxTickets} vé mỗi đơn hàng
+            {show.doors_open_at ? tx('Mở cửa {v0} · ', { v0: formatTime(show.doors_open_at) }) : ''}{tx('Tối đa')} {maxTickets} {tx('vé mỗi đơn hàng')}
           </p>
-          <p className="mb-3 text-sm font-bold">Thông tin vé</p>
+          <p className="mb-3 text-sm font-bold">{tx('Thông tin vé')}</p>
           <ul className="flex flex-col gap-2.5">{show.tiers.map((t) => <TierRow key={t.id} t={t} />)}</ul>
         </div>
       )}
@@ -305,14 +306,14 @@ function CalendarView({ shows, onPick }) {
         const cells = [...Array(first).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
         return (
           <div key={`${year}-${month}`}>
-            <p className="mb-3 text-center font-bold">Tháng {month + 1}, {year}</p>
+            <p className="mb-3 text-center font-bold">{tx('Tháng')} {month + 1}, {year}</p>
             <div className="grid grid-cols-7 gap-1 text-center text-sm">
               {WEEKDAYS.map((w) => <span key={w} className="py-1 text-xs text-muted dark:text-muted-night">{w}</span>)}
               {cells.map((day, i) => {
                 const show = day && days.get(day);
                 if (!show) return <span key={i} className="py-2 text-muted dark:text-muted-night">{day || ''}</span>;
                 return (
-                  <button key={i} type="button" onClick={() => onPick(show.id)} aria-label={`Suất diễn ${formatShowTime(show.starts_at, show.ends_at)}`}
+                  <button key={i} type="button" onClick={() => onPick(show.id)} aria-label={tx('Suất diễn {v0}', { v0: formatShowTime(show.starts_at, show.ends_at) })}
                     className="rounded-lg bg-brand py-2 font-bold text-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                     {day}
                   </button>
@@ -340,11 +341,11 @@ function Schedule({ ev }) {
 
   return (
     <div id="lich-dien" className="scroll-mt-24">
-      <Panel id="lich-dien-title" title="Lịch diễn" bodyClass=""
+      <Panel id="lich-dien-title" title={tx('Lịch diễn')} bodyClass=""
         action={(
-          <div className="flex overflow-hidden rounded-full border border-neutral-300 dark:border-night-line" role="group" aria-label="Kiểu hiển thị lịch diễn">
-            <button type="button" aria-pressed={view === 'list'} aria-label="Dạng danh sách" onClick={() => setView('list')} className={seg(view === 'list')}><Icon name="list" className="h-5 w-5" /></button>
-            <button type="button" aria-pressed={view === 'calendar'} aria-label="Dạng lịch" onClick={() => setView('calendar')} className={seg(view === 'calendar')}><Icon name="calendar" className="h-5 w-5" /></button>
+          <div className="flex overflow-hidden rounded-full border border-neutral-300 dark:border-night-line" role="group" aria-label={tx('Kiểu hiển thị lịch diễn')}>
+            <button type="button" aria-pressed={view === 'list'} aria-label={tx('Dạng danh sách')} onClick={() => setView('list')} className={seg(view === 'list')}><Icon name="list" className="h-5 w-5" /></button>
+            <button type="button" aria-pressed={view === 'calendar'} aria-label={tx('Dạng lịch')} onClick={() => setView('calendar')} className={seg(view === 'calendar')}><Icon name="calendar" className="h-5 w-5" /></button>
           </div>
         )}>
         {view === 'list' ? (
@@ -397,13 +398,13 @@ function ResaleSection({ eventKey, multiShow }) {
 
   return (
     <div id="ve-ban-lai" className="scroll-mt-24">
-      <Panel id="ve-ban-lai-title" title="Vé bán lại">
+      <Panel id="ve-ban-lai-title" title={tx('Vé bán lại')}>
         <p className="mb-4 text-sm text-muted dark:text-muted-night">
-          Sự kiện cho phép khách bán lại vé, giá không quá {data.max_price_pct}% giá gốc. Người mua nhận vé mới mang tên mình, vé cũ của người bán bị vô hiệu.
+          {tx('Sự kiện cho phép khách bán lại vé, giá không quá')} {data.max_price_pct}{tx('% giá gốc. Người mua nhận vé mới mang tên mình, vé cũ của người bán bị vô hiệu.')}
         </p>
         {msg && <p role="alert" className="mb-4 rounded-xl border border-brand px-4 py-3 text-sm">{msg}</p>}
         {data.listings.length === 0 ? (
-          <p className="text-sm text-muted dark:text-muted-night">Hiện chưa có vé nào được rao bán lại.</p>
+          <p className="text-sm text-muted dark:text-muted-night">{tx('Hiện chưa có vé nào được rao bán lại.')}</p>
         ) : (
           <ul className="flex flex-col gap-2.5">
             {data.listings.map((l) => (
@@ -412,15 +413,15 @@ function ResaleSection({ eventKey, multiShow }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold">{l.seat_label}</p>
                   <p className="text-xs text-muted dark:text-muted-night">
-                    {multiShow && `${formatShowTime(l.show_starts_at)} · `}{l.tier_name} · giá gốc {formatPrice(l.face_price)}
+                    {multiShow && `${formatShowTime(l.show_starts_at)} · `}{l.tier_name} {tx('· giá gốc')} {formatPrice(l.face_price)}
                   </p>
                 </div>
                 <p className={`text-sm font-bold ${accent}`}>{formatPrice(l.price)}</p>
                 {l.mine ? (
-                  <span className="text-sm text-muted dark:text-muted-night">Vé của bạn</span>
+                  <span className="text-sm text-muted dark:text-muted-night">{tx('Vé của bạn')}</span>
                 ) : (
                   <button type="button" onClick={() => buy(l)} disabled={busyId !== null} className={`${btnPrimary} h-11 px-5 text-sm disabled:opacity-50`}>
-                    {busyId === l.id ? 'Đang giữ vé…' : 'Mua vé này'}
+                    {busyId === l.id ? tx('Đang giữ vé…') : tx('Mua vé này')}
                   </button>
                 )}
               </li>
@@ -436,20 +437,20 @@ function ResaleSection({ eventKey, multiShow }) {
 function Organizer({ org, events }) {
   if (!org) return null;
   return (
-    <Panel id="ban-to-chuc" title="Ban tổ chức">
+    <Panel id="ban-to-chuc" title={tx('Ban tổ chức')}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <Img sources={[org.logo_url]} seed={org.slug} alt={`Logo ${org.name}`} className="h-24 w-24 shrink-0 rounded-xl" />
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-lg font-bold">
             {org.name}
-            {org.is_verified && <span className={accent} title="Đã xác minh"><Icon name="verified" className="h-5 w-5" /><span className="sr-only">(đã xác minh)</span></span>}
+            {org.is_verified && <span className={accent} title={tx('Đã xác minh')}><Icon name="verified" className="h-5 w-5" /><span className="sr-only">{tx('(đã xác minh)')}</span></span>}
           </p>
           {org.description && <p className="mt-1 text-sm leading-6 text-muted dark:text-muted-night">{org.description}</p>}
         </div>
       </div>
       {events.length > 0 && (
         <>
-          <h3 className="mb-4 mt-6 text-base font-bold">Sự kiện cùng ban tổ chức</h3>
+          <h3 className="mb-4 mt-6 text-base font-bold">{tx('Sự kiện cùng ban tổ chức')}</h3>
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4">
             {events.slice(0, 4).map((e) => <EventCard key={e.id} event={e} compact />)}
           </div>
@@ -464,11 +465,11 @@ function Suggestions({ events }) {
   if (!events.length) return null;
   return (
     <section aria-labelledby="goi-y" className="flex flex-col gap-5">
-      <h2 id="goi-y" className="text-center text-xl font-bold">Có thể bạn cũng thích</h2>
+      <h2 id="goi-y" className="text-center text-xl font-bold">{tx('Có thể bạn cũng thích')}</h2>
       <div className="grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-4">
         {events.map((e) => <EventCard key={e.id} event={e} compact />)}
       </div>
-      <Link to="/" className={`${btnPrimary} mx-auto h-12 px-8 text-sm`}>Xem thêm sự kiện</Link>
+      <Link to="/" className={`${btnPrimary} mx-auto h-12 px-8 text-sm`}>{tx('Xem thêm sự kiện')}</Link>
     </section>
   );
 }
@@ -485,8 +486,8 @@ export default function EventDetail() {
     window.scrollTo(0, 0);
   }, [key]);
 
-  if (error) return <p role="alert" className="text-base">{error}. <Link to="/" className="underline">Về trang chủ</Link></p>;
-  if (!ev) return <p className="text-sm text-muted dark:text-muted-night">Đang tải…</p>;
+  if (error) return <p role="alert" className="text-base">{error}. <Link to="/" className="underline">{tx('Về trang chủ')}</Link></p>;
+  if (!ev) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải…')}</p>;
 
   return (
     <article className="mx-auto flex max-w-5xl flex-col gap-6">

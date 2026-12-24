@@ -1,9 +1,15 @@
-export const formatPrice = (n) => `${new Intl.NumberFormat('vi-VN').format(n)}đ`;
+import { getLang, tmap } from './i18n.jsx';
+
+export const formatPrice = (n) => (getLang() === 'en'
+  ? `${new Intl.NumberFormat('en-US').format(n)} ₫`
+  : `${new Intl.NumberFormat('vi-VN').format(n)}đ`);
 
 // Times from MySQL as 'YYYY-MM-DD HH:MM:SS' (local time, no timezone)
 export const parseDT = (s) => new Date(String(s).replace(' ', 'T'));
 const pad = (n) => String(n).padStart(2, '0');
 const DAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function formatDate(s) {
   const d = parseDT(s);
@@ -18,16 +24,21 @@ export const formatDateTime = (s) => `${formatDate(s)} · ${formatTime(s)}`;
 export function formatShowTime(start, end) {
   const d = parseDT(start);
   const range = end ? `${formatTime(start)} - ${formatTime(end)}` : formatTime(start);
-  return `${range}, ${d.getDate()} Tháng ${d.getMonth() + 1}, ${d.getFullYear()}`;
+  return getLang() === 'en'
+    ? `${range}, ${MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
+    : `${range}, ${d.getDate()} Tháng ${d.getMonth() + 1}, ${d.getFullYear()}`;
 }
 // '18 Th 12'
-export const formatShortDate = (s) => { const d = parseDT(s); return `${d.getDate()} Th ${d.getMonth() + 1}`; };
-export const formatLongDateTime = (s) => `${DAYS[parseDT(s).getDay()]}, ${formatDate(s)} · ${formatTime(s)}`;
+export const formatShortDate = (s) => {
+  const d = parseDT(s);
+  return getLang() === 'en' ? `${MONTHS_EN[d.getMonth()]} ${d.getDate()}` : `${d.getDate()} Th ${d.getMonth() + 1}`;
+};
+export const formatLongDateTime = (s) => `${(getLang() === 'en' ? DAYS_EN : DAYS)[parseDT(s).getDay()]}, ${formatDate(s)} · ${formatTime(s)}`;
 
-export const CATEGORY_LABELS = {
+export const CATEGORY_LABELS = tmap({
   pop: 'Pop', rock: 'Rock', edm: 'EDM', hiphop: 'Hip hop', indie: 'Indie',
   classical: 'Cổ điển', jazz: 'Jazz', festival: 'Festival', other: 'Khác',
-};
+});
 
 // Image file naming: put them in public/images/... named by slug (see README)
 // Shared image for events without their own poster/banner. Replace the file (or change this path) to use another image.

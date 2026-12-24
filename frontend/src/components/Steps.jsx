@@ -1,10 +1,11 @@
+import { tx, tmap } from '../i18n.jsx';
 // Purchase steps: 1 choose seats -> 2 ticket holder info -> 3 payment
-const STEPS = ['Chọn chỗ', 'Thông tin người nhận vé', 'Thanh toán'];
+const STEPS = tmap(['Chọn chỗ', 'Thông tin người nhận vé', 'Thanh toán']);
 
 export default function Steps({ current, resale = false }) {
-  const labels = resale ? ['Chọn vé bán lại', STEPS[1], STEPS[2]] : STEPS;
+  const labels = resale ? [tx('Chọn vé bán lại'), STEPS[1], STEPS[2]] : STEPS;
   return (
-    <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm" aria-label="Các bước mua vé">
+    <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm" aria-label={tx('Các bước mua vé')}>
       {labels.map((label, i) => {
         const n = i + 1;
         const state = n < current ? 'done' : n === current ? 'now' : 'next';

@@ -2,17 +2,18 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
+import { LANGS, tmap, tx, useLang } from '../i18n.jsx';
 
-const ITEMS = [
+const ITEMS = tmap([
   { to: '/', label: 'Khám phá', icon: 'explore' },
   { to: '/yeu-thich', label: 'Quan tâm', icon: 'heart' },
   { to: '/ve-cua-toi', label: 'Vé của tôi', icon: 'ticket' },
   { to: '/luyen-san-ve', label: 'Luyện săn vé', icon: 'target' },
   { to: '/the-thanh-vien', label: 'Thẻ thành viên', icon: 'star' },
   { to: '/blog', label: 'Blog', icon: 'list' },
-];
-const CHECKIN_ITEM = { to: '/soat-ve', label: 'Soát vé', icon: 'scan' };
-const ADMIN_ITEM = { to: '/quan-tri', label: 'Quản trị', icon: 'shield' };
+]);
+const CHECKIN_ITEM = tmap({ to: '/soat-ve', label: 'Soát vé', icon: 'scan' });
+const ADMIN_ITEM = tmap({ to: '/quan-tri', label: 'Quản trị', icon: 'shield' });
 
 const initials = (name = '') => {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -32,8 +33,8 @@ function Account({ user, ready, collapsed, onClose }) {
           <Icon name="user" className="h-5 w-5" />
         </span>
         <div className={`min-w-0 text-sm ${hide}`}>
-          <p className="font-semibold">Xin chào!</p>
-          <p className="text-muted dark:text-muted-night">Đăng nhập để mua vé</p>
+          <p className="font-semibold">{tx('Xin chào!')}</p>
+          <p className="text-muted dark:text-muted-night">{tx('Đăng nhập để mua vé')}</p>
         </div>
       </div>
     );
@@ -50,7 +51,7 @@ function Account({ user, ready, collapsed, onClose }) {
       <div className={`min-w-0 ${hide}`}>
         <p className="truncate font-semibold">{user.full_name}</p>
         <p className="truncate text-xs text-muted dark:text-muted-night">
-          {user.role === 'admin' ? 'Quản trị viên' : user.role === 'staff' ? 'Nhân viên soát vé' : user.email}
+          {user.role === 'admin' ? tx('Quản trị viên') : user.role === 'staff' ? tx('Nhân viên soát vé') : user.email}
         </p>
       </div>
     </Link>
@@ -58,8 +59,9 @@ function Account({ user, ready, collapsed, onClose }) {
 }
 
 // Mobile: menu slides in from the left. Desktop: fixed bar that can be collapsed.
-export default function Sidebar({ collapsed, drawerOpen, onToggleCollapse, onClose }) {
+export default function Sidebar({ collapsed, drawerOpen, dark, onToggleTheme, onToggleCollapse, onClose }) {
   const { user, ready, logout } = useAuth();
+  const { lang, setLang } = useLang();
   const navigate = useNavigate();
   const items = user?.role === 'admin' ? [...ITEMS, CHECKIN_ITEM, ADMIN_ITEM]
     : user?.role === 'staff' ? [...ITEMS, CHECKIN_ITEM] : ITEMS;
@@ -82,13 +84,13 @@ export default function Sidebar({ collapsed, drawerOpen, onToggleCollapse, onClo
           md:sticky md:top-0 md:h-screen md:translate-x-0 ${collapsed ? 'md:w-[76px] md:px-3' : 'md:w-80'}`}
       >
         <div className="relative mb-6 flex min-h-14 items-center px-1">
-          <NavLink to="/" onClick={onClose} aria-label="OTICKET, về trang chủ" className={`text-[2rem] ${hide}`}><Logo /></NavLink>
+          <NavLink to="/" onClick={onClose} aria-label={tx('OTICKET, về trang chủ')} className={`text-[2rem] ${hide}`}><Logo /></NavLink>
           {/* The collapse button sits on the sidebar's right edge so the logo has enough room */}
           <button type="button" onClick={onToggleCollapse}
             className={`absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-neutral-200 bg-white shadow-md
               hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-brand md:flex dark:border-night-line dark:bg-[#2c2c30] dark:hover:bg-night-surface
               ${collapsed ? 'left-1/2 -translate-x-1/2' : '-right-[2.15rem]'}`}
-            aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
+            aria-label={collapsed ? tx('Mở rộng menu') : tx('Thu gọn menu')}>
             <Icon name={collapsed ? 'right' : 'left'} className="h-5 w-5" />
           </button>
         </div>
@@ -110,25 +112,43 @@ export default function Sidebar({ collapsed, drawerOpen, onToggleCollapse, onClo
 
         <div className="flex-1" />
 
-        {/* Bottom of the sidebar: log in / log out */}
+        {/* Bottom of the sidebar: language and theme, then log in / log out */}
+        <div className={`mb-3 flex items-center gap-2 ${collapsed ? 'md:flex-col' : ''}`}>
+          <div role="group" aria-label={tx('Ngôn ngữ')}
+            className={`flex h-11 flex-1 rounded-xl border border-neutral-200 p-1 dark:border-night-line ${collapsed ? 'md:h-auto md:w-full md:flex-none md:flex-col' : ''}`}>
+            {LANGS.map((l) => (
+              <button key={l.code} type="button" onClick={() => setLang(l.code)} aria-pressed={lang === l.code} title={l.label}
+                className={`flex flex-1 items-center justify-center rounded-lg text-sm font-bold focus-visible:outline-2 focus-visible:outline-brand ${collapsed ? 'md:h-8' : ''} ${
+                  lang === l.code ? 'bg-brand text-ink' : 'text-muted hover:bg-neutral-100 dark:text-muted-night dark:hover:bg-night-surface'}`}>
+                {l.short}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={onToggleTheme} title={dark ? tx('Giao diện sáng') : tx('Giao diện tối')}
+            aria-label={dark ? tx('Chuyển sang giao diện sáng') : tx('Chuyển sang giao diện tối')}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-neutral-200 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-brand dark:border-night-line dark:hover:bg-night-surface">
+            <Icon name={dark ? 'sun' : 'moon'} className="h-5 w-5" />
+          </button>
+        </div>
+
         {ready && (
           <div className="flex flex-col gap-2 border-t border-neutral-200 pt-4 dark:border-night-line">
             {user ? (
-              <button type="button" onClick={signOut} title="Đăng xuất"
+              <button type="button" onClick={signOut} title={tx('Đăng xuất')}
                 className={`${rowBase} text-muted hover:bg-red-50 hover:text-red-600 dark:text-muted-night dark:hover:bg-red-500/10 dark:hover:text-red-400`}>
                 <Icon name="logout" className="h-6 w-6 shrink-0" />
-                <span className={hide}>Đăng xuất</span>
+                <span className={hide}>{tx('Đăng xuất')}</span>
               </button>
             ) : (
               <>
-                <Link to="/dang-nhap" onClick={onClose} title="Đăng nhập"
+                <Link to="/dang-nhap" onClick={onClose} title={tx('Đăng nhập')}
                   className={`${rowBase} justify-center bg-brand font-bold text-ink hover:brightness-110`}>
                   <Icon name="login" className="h-6 w-6 shrink-0" />
-                  <span className={hide}>Đăng nhập</span>
+                  <span className={hide}>{tx('Đăng nhập')}</span>
                 </Link>
                 <Link to="/dang-ky" onClick={onClose}
                   className={`text-center text-sm text-muted hover:text-brand dark:text-muted-night ${hide}`}>
-                  Chưa có tài khoản? <span className="font-semibold text-brand">Đăng ký</span>
+                  {tx('Chưa có tài khoản?')} <span className="font-semibold text-brand">{tx('Đăng ký')}</span>
                 </Link>
               </>
             )}

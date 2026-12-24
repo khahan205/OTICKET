@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { bannerSources, formatPrice, formatShortDate, posterSources } from '../format.js';
 import Icon from './Icon.jsx';
 import Img from './Img.jsx';
+import { tx } from '../i18n.jsx';
 
 const ddmm = (s) => { const [, m, d] = s.slice(0, 10).split('-'); return `${d}/${m}`; };
 
@@ -19,15 +20,15 @@ export default function EventCard({ event, compact = false, wide = false }) {
           <span className="absolute left-3 top-3 rounded-lg bg-ink px-2.5 py-1 text-xs font-bold text-white">{ddmm(event.starts_at)}</span>
         )}
         {event.ended ? (
-          <span className="absolute right-3 top-3 rounded-lg bg-brand px-2.5 py-1 text-xs font-bold text-ink">Đã diễn ra</span>
+          <span className="absolute right-3 top-3 rounded-lg bg-brand px-2.5 py-1 text-xs font-bold text-ink">{tx('Đã diễn ra')}</span>
         ) : event.status === 'sold_out' && (
-          <span className="absolute right-3 top-3 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-ink">HẾT VÉ</span>
+          <span className="absolute right-3 top-3 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-ink">{tx('HẾT VÉ')}</span>
         )}
       </div>
       <h3 className={`mt-3 line-clamp-2 font-bold group-hover:underline ${compact ? 'text-base' : 'text-lg'}`}>{event.title}</h3>
       {!compact && <p className="text-sm text-muted dark:text-muted-night">{event.venue_name}</p>}
       {event.min_price != null && (
-        <p className="mt-1 text-base font-semibold text-[#007A33] dark:text-brand-soft">Từ {formatPrice(event.min_price)}</p>
+        <p className="mt-1 text-base font-semibold text-[#007A33] dark:text-brand-soft">{tx('Từ')} {formatPrice(event.min_price)}</p>
       )}
       {compact && (
         <p className="mt-1 flex items-center gap-1 text-sm text-muted dark:text-muted-night">

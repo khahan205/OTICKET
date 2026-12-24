@@ -4,6 +4,7 @@ import {
   boundsOf, centroid, padBounds, stageBounds, stageShapes, toPath, unionBounds, zoneOutline,
 } from '../lib/geometry.js';
 import { byQuantity } from '../lib/assignment.js';
+import { tx } from '../i18n.jsx';
 
 const R = 0.22;               // seat radius (meters)
 const GRAY = '#4B4B4B';       // sold-out seat / zone
@@ -33,7 +34,7 @@ function Stage({ venue, fontSize }) {
           fill="#2A2A2A" stroke="#00C853" strokeWidth={fontSize * 0.06} />
       ))}
       <text x={rects[0].x + rects[0].w / 2} y={rects[0].y + rects[0].h / 2} dominantBaseline="central" textAnchor="middle"
-        fill="#F5F5F5" fontSize={Math.min(fontSize * 1.4, rects[0].h * 0.4)} fontWeight="700">SÂN KHẤU</text>
+        fill="#F5F5F5" fontSize={Math.min(fontSize * 1.4, rects[0].h * 0.4)} fontWeight="700">{tx('SÂN KHẤU')}</text>
       {features.map((f, i) => (
         <g key={i}>
           <rect x={f.x} y={f.y} width={f.w} height={f.h} fill="#1E1E1E" stroke="#9CA3AF" strokeWidth={fontSize * 0.05} strokeDasharray={`${fontSize * 0.2} ${fontSize * 0.15}`} />
@@ -72,7 +73,7 @@ export default function SeatMap({ zones, venue, picked, focus, onFocus, onToggle
 
   return (
     <svg viewBox={`${view.minX} ${view.minY} ${w} ${h}`} className="mx-auto block max-h-[72vh] w-full"
-      role="group" aria-label="Sơ đồ chỗ ngồi, nhìn từ trên xuống">
+      role="group" aria-label={tx('Sơ đồ chỗ ngồi, nhìn từ trên xuống')}>
       <Stage venue={venue} fontSize={fontSize} />
 
       {!f && infos.map((z) => {
@@ -89,10 +90,10 @@ export default function SeatMap({ zones, venue, picked, focus, onFocus, onToggle
             </text>
             <path d={toPath(z.outline)} fill="transparent" className="cursor-pointer outline-none hover:fill-white/15 focus-visible:fill-white/20"
               role="button" tabIndex={0}
-              aria-label={`Khu ${z.zone_name}, ${z.tier_name}, ${formatPrice(z.price)}, ${soldOut ? 'hết chỗ' : `còn ${z.free} chỗ`}. Bấm để chọn`}
+              aria-label={tx('Khu {zone}, {tier}, {price}, {stock}. Bấm để chọn', { zone: z.zone_name, tier: z.tier_name, price: formatPrice(z.price), stock: soldOut ? tx('hết chỗ') : tx('còn {n} chỗ', { n: z.free }) })}
               onClick={() => onFocus(z.zone_code)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onFocus(z.zone_code); } }}>
-              <title>{`${z.zone_name} · ${formatPrice(z.price)} · ${soldOut ? 'Hết chỗ' : `còn ${z.free} chỗ`}`}</title>
+              <title>{`${z.zone_name} · ${formatPrice(z.price)} · ${soldOut ? tx('Hết chỗ') : tx('còn {n} chỗ', { n: z.free })}`}</title>
             </path>
           </g>
         );
@@ -108,7 +109,7 @@ export default function SeatMap({ zones, venue, picked, focus, onFocus, onToggle
 
               return <circle key={s[0]} cx={s[2]} cy={s[3]} r={R} fill={free ? f.color : GRAY} pointerEvents="none" />;
             }
-            const label = `${s[1]}, ${f.tier_name}, ${formatPrice(f.price)}${free ? '' : ', đã có người'}`;
+            const label = `${s[1]}, ${f.tier_name}, ${formatPrice(f.price)}${free ? '' : tx(', đã có người')}`;
             if (!free) return <circle key={s[0]} cx={s[2]} cy={s[3]} r={R} fill={GRAY} aria-label={label} role="img" />;
             return (
               <circle key={s[0]} cx={s[2]} cy={s[3]} r={isPicked ? R + 0.05 : R}

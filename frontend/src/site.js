@@ -1,6 +1,8 @@
+import { tmap } from './i18n.jsx';
+
 // General OTICKET info shown in the footer and the info pages.
 // REPLACE with real information before putting the site online.
-export const SITE = {
+export const SITE = tmap({
   name: 'OTICKET',
   tagline: 'Nền tảng bán vé concert kèm xem thử góc nhìn 3D từ chỗ ngồi',
   hotline: '1900 0000',
@@ -16,10 +18,10 @@ export const SITE = {
     tiktok: '',
     youtube: '',
   },
-};
+});
 
 // Info pages (path /trang/<slug>), grouped into footer columns
-export const INFO_GROUPS = [
+export const INFO_GROUPS = tmap([
   {
     title: 'Dành cho khách hàng',
     pages: [
@@ -45,4 +47,4 @@ export const INFO_GROUPS = [
       { slug: 'phuong-thuc-thanh-toan', title: 'Phương thức thanh toán' },
     ],
   },
-];
+]);
