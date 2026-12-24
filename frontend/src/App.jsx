@@ -10,6 +10,7 @@ import InfoPage from './pages/InfoPage.jsx';
 import MembershipDetail from './pages/MembershipDetail.jsx';
 import Memberships from './pages/Memberships.jsx';
 import Sidebar from './components/Sidebar.jsx';
+import SeasonalEffect, { seasonOf } from './components/SeasonalEffect.jsx';
 import Checkout from './pages/Checkout.jsx';
 import EventDetail from './pages/EventDetail.jsx';
 import HolderInfo from './pages/HolderInfo.jsx';
@@ -47,6 +48,11 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false); // open the menu (mobile)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   const { pathname } = useLocation();
+  // Seasonal effect: 'auto' follows the current month, 'off' disables it, or a fixed season key
+  const [seasonMode, setSeasonMode] = useState(() => localStorage.getItem('season') || 'auto');
+  const changeSeason = (mode) => { setSeasonMode(mode); localStorage.setItem('season', mode); };
+  const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const season = seasonMode === 'off' ? null : seasonMode === 'auto' ? (reducedMotion ? null : seasonOf()) : seasonMode;
 
   const toggleTheme = () => {
     const next = !dark;
@@ -72,7 +78,8 @@ export default function App() {
       <Sidebar collapsed={collapsed} drawerOpen={drawerOpen}
         onToggleCollapse={() => setCollapsed((c) => !c)} onClose={() => setDrawerOpen(false)} />
       <div className="min-w-0 flex-1">
-        <Header dark={dark} collapsed={collapsed} onMenu={() => setDrawerOpen(true)} onToggleTheme={toggleTheme} />
+        <Header dark={dark} collapsed={collapsed} onMenu={() => setDrawerOpen(true)} onToggleTheme={toggleTheme}
+          seasonMode={seasonMode} season={season} onSeason={changeSeason} />
         <main className="mx-auto max-w-[88rem] px-4 pb-12 pt-6 md:px-9">
           <Routes>
             <Route path="/" element={<Home />} />
@@ -95,6 +102,7 @@ export default function App() {
         </main>
         <Footer />
       </div>
+      <SeasonalEffect season={season} />
     </div>
   );
 }
