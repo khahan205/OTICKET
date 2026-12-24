@@ -1,21 +1,27 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, post } from '../api.js';
 import Icon from '../components/Icon.jsx';
 import SeatMap from '../components/SeatMap.jsx';
 import Steps from '../components/Steps.jsx';
+import WaitingRoom from '../components/WaitingRoom.jsx';
 import { btnPrimary } from '../components/ui.js';
 import { formatCountdown, formatDateTime, formatPrice } from '../format.js';
 import { byQuantity, quantityHint, quantityUnit } from '../lib/assignment.js';
 import { centerSeat, flattenZones } from '../lib/viewRig.js';
+import { DIFFICULTY, dropPass, grantPass, loadGhosts, passLeft, rivalName, rivalPurchase, saveGhosts, withGhosts } from '../lib/rush.js';
 import useCountdown from '../useCountdown.js';
 
 const Venue3D = lazy(() => import('../components/Venue3D.jsx'));
 
 const panel = 'rounded-2xl border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface';
 
-export default function SeatSelection() {
-  const { key } = useParams();
+// practice: { key, difficulty, onHold(selection), onEnterSelect(), onFail(reason), backTo } turns the page into the
+// rush practice mode: same flow and UI, but nothing is held on the server.
+export default function SeatSelection({ practice = null }) {
+  const params = useParams();
+  const key = practice?.key ?? params.key;
+  const cfg = DIFFICULTY[practice?.difficulty] || DIFFICULTY.normal;
   const navigate = useNavigate();
   const [sp] = useSearchParams();
   const [data, setData] = useState(null);
@@ -27,10 +33,26 @@ export default function SeatSelection() {
   const [show3d, setShow3d] = useState(true);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  // Ticket rush simulation: 'queue' (waiting room) -> 'select' (timed seat picking) -> 'expired'
+  const [gate, setGate] = useState(null);
+  const [selSeconds, setSelSeconds] = useState(null);
+  const [ghosts, setGhosts] = useState(() => (practice ? new Set() : loadGhosts(key)));
+  const [lost, setLost] = useState(0); // practice: seats lost to faster buyers when holding
+  const [toasts, setToasts] = useState([]);
+  const [viewers, setViewers] = useState(0);
 
   const load = useCallback(async (initial) => {
     const d = await api(`/events/${key}/seats`);
+    if (practice) d.my_order = null; // practice never touches the buyer's real orders
     setData(d);
+    if (initial && practice) setGate('queue');
+    else if (initial) {
+      // Buyers already holding seats skip the queue; others need a valid pass from the waiting room
+      const left = passLeft(key);
+      if (d.my_order) setGate('select');
+      else if (left > 0) { setGate('select'); setSelSeconds(left); }
+      else setGate('queue');
+    }
     if (initial && d.my_order) {
       // Already holding seats: preselect them for editing
       const mine = new Set(d.my_order.seat_ids);
@@ -46,7 +68,7 @@ export default function SeatSelection() {
       setPicked(p);
       setStanding(st);
     }
-    if (initial && !d.my_order) {
+    if (initial && !d.my_order && !practice) {
       // Coming from the 3D preview page: preselect a seat (?ghe=) or zoom into a zone (?khu=)
       const wantSeat = Number(sp.get('ghe'));
       const wantZone = sp.get('khu');
@@ -73,6 +95,8 @@ export default function SeatSelection() {
   const standingTotal = Object.values(standing).reduce((a, b) => a + b, 0);
   const count = picked.size + standingTotal;
 
+  // Zones as the buyer sees them: seats grabbed by simulated rivals count as taken (the 3D scene keeps the raw zones)
+  const zones = useMemo(() => (data ? withGhosts(data.zones, ghosts) : []), [data, ghosts]);
   const flat = useMemo(() => (data ? flattenZones(data.zones) : []), [data]);
   const flatById = useMemo(() => new Map(flat.map((f) => [f.id, f])), [flat]);
   const previewSeat = flatById.get(previewId) || null;
@@ -82,14 +106,14 @@ export default function SeatSelection() {
     setPreviewId((cur) => (flatById.get(cur)?.zone_code === focus ? cur : centerSeat(flat, focus)?.id ?? cur));
   }, [focus, flat, flatById]);
 
-  const zoneByCode = useMemo(() => new Map((data?.zones ?? []).map((z) => [z.zone_code, z])), [data]);
+  const zoneByCode = useMemo(() => new Map(zones.map((z) => [z.zone_code, z])), [zones]);
   const total =
     [...picked.values()].reduce((sum, p) => sum + p.zone.price, 0) +
     Object.entries(standing).reduce((sum, [code, q]) => sum + q * (zoneByCode.get(code)?.price ?? 0), 0);
 
   const toggleSeat = (id) => {
     setMsg('');
-    const zone = data.zones.find((z) => z.zone_code === focus);
+    const zone = zoneByCode.get(focus);
     const seat = zone?.seats.find((s) => s[0] === id);
     if (seat) setPreviewId(id);
     if (!seat || seat[4] === 1 || byQuantity(zone)) return;
@@ -113,11 +137,46 @@ export default function SeatSelection() {
   const submit = async () => {
     setBusy(true);
     setMsg('');
+    if (practice) {
+      // Simulated hold: a short network delay, and sometimes a faster buyer wins one of the seats
+      await new Promise((r) => setTimeout(r, 500 + Math.random() * 1200));
+      const ids = [...picked.keys()];
+      if (ids.length && Math.random() < cfg.conflict) {
+        const gone = ids[Math.floor(Math.random() * ids.length)];
+        const label = picked.get(gone).label;
+        setGhosts((g) => new Set(g).add(gone));
+        setPicked((p) => { const n = new Map(p); n.delete(gone); return n; });
+        setLost((n) => n + 1);
+        setMsg(`Ghế ${label} vừa bị người khác giữ trước bạn vài giây. Hãy chọn ghế khác rồi thử lại.`);
+        setBusy(false);
+        return;
+      }
+      for (const [code, q] of Object.entries(standing)) {
+        const z = zoneByCode.get(code);
+        const free = z ? z.seats.filter((st) => st[4] !== 1).length : 0;
+        if (q > free) {
+          setMsg(`Khu ${z.zone_name} chỉ còn ${free} chỗ, không đủ ${q} vé bạn chọn.`);
+          setStanding((st) => ({ ...st, [code]: free }));
+          setBusy(false);
+          return;
+        }
+      }
+      practice.onHold({
+        event: data.event, venue: data.venue, total, lost,
+        seats: [...picked.values()].map((p) => ({ label: p.label, zone: p.zone.zone_name, tier: p.zone.tier_name, price: p.zone.price, color: p.zone.color })),
+        standing: Object.entries(standing).filter(([, q]) => q > 0).map(([code, q]) => {
+          const z = zoneByCode.get(code);
+          return { zone: z.zone_name, tier: z.tier_name, qty: q, price: z.price, color: z.color };
+        }),
+      });
+      return;
+    }
     try {
       const res = await post(`/events/${key}/hold`, {
         seat_ids: [...picked.keys()],
         standing: Object.entries(standing).filter(([, q]) => q > 0).map(([zone_code, quantity]) => ({ zone_code, quantity })),
       });
+      dropPass(key);
       navigate(`/thong-tin/${res.order_code}`);
     } catch (err) {
       setMsg(err.message);
@@ -132,15 +191,101 @@ export default function SeatSelection() {
   };
 
   const holdLeft = useCountdown(data?.my_order?.seconds_left);
+  const selLeft = useCountdown(selSeconds);
+
+  // Selection window ran out before the buyer held any seats
+  useEffect(() => {
+    if (gate === 'select' && selSeconds != null && selLeft === 0 && !busy) setGate('expired');
+  }, [gate, selSeconds, selLeft, busy]);
+
+  const enterFromQueue = useCallback(() => {
+    if (practice) { setSelSeconds(cfg.select); practice.onEnterSelect?.(); } else { grantPass(key); setSelSeconds(passLeft(key)); }
+    setGate('select');
+  }, [key, practice, cfg]);
+  const skipQueue = useCallback(() => { setSelSeconds(null); setGate('select'); }, []);
+  const requeue = () => {
+    dropPass(key);
+    setPicked(new Map());
+    setStanding({});
+    setFocus(null);
+    setSelSeconds(null);
+    setGate('queue');
+  };
+
+  // Simulated rival buyers: grab seats every few seconds, faster while the buyer is still in the queue
+  const live = useRef({});
+  live.current = { zones, ghosts, focus, picked, gate, mine: data?.my_order?.seat_ids };
+  const cap = useMemo(() => {
+    if (!data) return 0;
+    const free = data.zones.reduce((a, z) => a + z.seats.filter((s) => s[4] === 0).length, 0);
+    return Math.floor(free * cfg.cap);
+  }, [data, cfg]);
+  const announced = useRef(new Map());
+  useEffect(() => {
+    if (!data || (data.event.sale_state !== 'on_sale' && !practice) || !gate || gate === 'expired') return undefined;
+    let timer;
+    const toast = (text, tone) => {
+      const id = Math.random();
+      setToasts((t) => [...t.slice(-2), { id, text, tone }]);
+      setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
+    };
+    const tick = () => {
+      const c = live.current;
+      if (c.ghosts.size < cap) {
+        const protect = new Set([...c.picked.keys(), ...(c.mine || [])]);
+        const buy = rivalPurchase(c.zones, c.ghosts, { focus: c.focus, protect, maxPer: Math.min(4, max) });
+        if (buy) {
+          const next = new Set(c.ghosts);
+          for (const id of buy.ids) next.add(id);
+          if (!practice) saveGhosts(key, next);
+          setGhosts(next);
+          const z = buy.zone;
+          if (c.gate === 'select') {
+            const free = z.seats.filter((s) => s[4] === 0 && !next.has(s[0])).length;
+            const pct = Math.round((free / z.seats.length) * 100);
+            const level = free === 0 ? 0 : pct <= 10 ? 10 : pct <= 20 ? 20 : 100;
+            const prev = announced.current.get(z.zone_code) ?? 100;
+            if (level < prev) {
+              announced.current.set(z.zone_code, level);
+              toast(level === 0 ? `Khu ${z.zone_name} đã hết vé` : `Khu ${z.zone_name} sắp hết vé, chỉ còn ${pct}%`, 'hot');
+            } else if (z.zone_code === c.focus || Math.random() < 0.3) {
+              const what = byQuantity(z)
+                ? `${buy.ids.length} vé khu ${z.zone_name}`
+                : buy.ids.map((id) => z.seats.find((s) => s[0] === id)?.[1]).join(', ');
+              toast(`${rivalName()} vừa giữ ${what}`);
+            }
+          }
+        }
+      }
+      setViewers((v) => Math.max(80, Math.round((v || cap * 0.6 + 200) * (0.97 + Math.random() * 0.06))));
+      const [lo, hi] = cfg.rivals;
+      const wait = live.current.gate === 'queue' ? (lo + Math.random() * (hi - lo)) * 0.45 : lo + Math.random() * (hi - lo);
+      timer = setTimeout(tick, wait);
+    };
+    timer = setTimeout(tick, 1200);
+    return () => clearTimeout(timer);
+  }, [data, gate === 'expired' || !gate, cap, key, max]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) return <p role="alert" className="text-base">{error}. <Link to="/" className="underline">Về trang chủ</Link></p>;
   if (!data) return <p className="text-sm text-muted dark:text-muted-night">Đang tải sơ đồ ghế…</p>;
-  if (data.event.sale_state !== 'on_sale') {
+  if (data.event.sale_state !== 'on_sale' && !practice) {
     return (
       <div>
         <h1 className="text-2xl font-bold">{data.event.title}</h1>
         <p className="mt-3 text-base text-muted dark:text-muted-night">Sự kiện này hiện không mở bán vé.</p>
         <Link to={`/su-kien/${data.event.slug}`} className="mt-4 inline-block underline">Về trang sự kiện</Link>
+      </div>
+    );
+  }
+
+  if (gate === 'queue') {
+    return (
+      <div className="flex flex-col gap-6">
+        {practice
+          ? <button type="button" onClick={practice.onQuit} className="self-start text-sm underline">← Dừng luyện tập</button>
+          : <Link to={`/su-kien/${data.event.slug}`} className="text-sm underline">← {data.event.title}</Link>}
+        <WaitingRoom event={data.event} venue={data.venue} zones={zones} onEnter={enterFromQueue}
+          onSkip={practice ? null : skipQueue} difficulty={practice?.difficulty} practice={!!practice} />
       </div>
     );
   }
@@ -152,8 +297,12 @@ export default function SeatSelection() {
     <div className="flex flex-col gap-6">
       <Steps current={1} />
       <div>
-        <Link to={`/su-kien/${data.event.slug}`} className="text-sm underline">← {data.event.title}</Link>
-        <h1 className="mt-1 text-2xl font-bold">Chọn ghế</h1>
+        {practice
+          ? <button type="button" onClick={practice.onQuit} className="text-sm underline">← Dừng luyện tập</button>
+          : <Link to={`/su-kien/${data.event.slug}`} className="text-sm underline">← {data.event.title}</Link>}
+        <h1 className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-bold">Chọn ghế
+          {practice && <span className="rounded-lg bg-brand/15 px-2.5 py-1 text-sm font-semibold text-[#007A33] dark:text-brand-soft">Luyện tập · {cfg.label}</span>}
+        </h1>
         <p className="text-sm text-muted dark:text-muted-night">{data.venue.name} · {formatDateTime(data.event.starts_at)}</p>
         {data.event.member_presale && (
           <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-brand/15 px-4 py-1.5 text-sm font-semibold text-[#007A33] dark:text-brand-soft">
@@ -167,6 +316,41 @@ export default function SeatSelection() {
           <span>Bạn đang giữ {data.my_order.seat_ids.length} chỗ, còn <b>{formatCountdown(holdLeft)}</b>.</span>
           <Link to={`/thong-tin/${data.my_order.order_code}`} className="font-semibold underline">Tiếp tục với lượt giữ này</Link>
           <span className="text-muted dark:text-muted-night">Hoặc chọn lại bên dưới để thay thế.</span>
+        </div>
+      )}
+
+      {gate !== 'queue' && !data.my_order && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-[#161616] px-5 py-3 text-sm text-white">
+          {selSeconds != null && (
+            <span className={`flex items-center gap-2 font-semibold ${selLeft <= 60 ? 'text-[#FF6B6B]' : ''}`}>
+              <Icon name="calendar" className="h-4 w-4" /> Lượt chọn ghế còn <b className="font-mono text-base tabular-nums">{formatCountdown(selLeft)}</b>
+            </span>
+          )}
+          {viewers > 0 && <span className="flex items-center gap-2 text-neutral-300">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#E53935] motion-reduce:animate-none" aria-hidden="true" />
+            {viewers.toLocaleString('vi-VN')} người đang chọn ghế cùng bạn
+          </span>}
+          {ghosts.size > 0 && <span className="text-neutral-300">{ghosts.size.toLocaleString('vi-VN')} chỗ vừa được người khác giữ</span>}
+        </div>
+      )}
+
+      <div className="pointer-events-none fixed bottom-4 right-4 z-30 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
+        {toasts.map((t) => (
+          <p key={t.id} className={`rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ${t.tone === 'hot' ? 'bg-[#E53935] text-white' : 'bg-[#161616] text-white'}`}>
+            {t.tone === 'hot' ? '🔥 ' : ''}{t.text}
+          </p>
+        ))}
+      </div>
+
+      {gate === 'expired' && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="exp-h">
+          <div className={`${panel} w-full max-w-md p-7 text-center`}>
+            <h2 id="exp-h" className="text-2xl font-bold">Hết lượt chọn ghế</h2>
+            <p className="mt-2 text-base text-muted dark:text-muted-night">Đã hết {Math.round(cfg.select / 60)} phút mà bạn chưa giữ ghế. Lượt của bạn được chuyển cho người tiếp theo trong hàng chờ.</p>
+            {practice
+              ? <button type="button" onClick={() => practice.onFail('select', lost)} autoFocus className={`${btnPrimary} mx-auto mt-6`}>Xem kết quả</button>
+              : <button type="button" onClick={requeue} autoFocus className={`${btnPrimary} mx-auto mt-6`}>Xếp hàng lại</button>}
+          </div>
         </div>
       )}
 
@@ -184,7 +368,7 @@ export default function SeatSelection() {
             <p className="mb-3 text-sm text-neutral-300">Bấm vào một khu để xem và chọn chỗ.</p>
           )}
 
-          <SeatMap zones={data.zones} venue={data.venue} picked={picked} focus={focus} onFocus={setFocus} onToggleSeat={toggleSeat} />
+          <SeatMap zones={zones} venue={data.venue} picked={picked} focus={focus} onFocus={setFocus} onToggleSeat={toggleSeat} />
 
           {focusZone && byQuantity(focusZone) && (
             <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl bg-white/10 p-4">
@@ -218,7 +402,7 @@ export default function SeatSelection() {
                     <p className="pointer-events-none absolute left-2 top-2 max-w-[70%] truncate rounded-lg bg-black/60 px-2.5 py-1 text-xs font-semibold backdrop-blur">
                       {previewSeat.kind === 'standing' ? previewSeat.zone_name : previewSeat.label}
                     </p>
-                    <Link to={`/su-kien/${data.event.slug}/xem-thu?ghe=${previewSeat.id}`}
+                    <Link to={`/su-kien/${data.event.slug}/xem-thu?ghe=${previewSeat.id}`} target={practice ? '_blank' : undefined}
                       className="absolute bottom-2 right-2 flex h-9 items-center gap-1.5 rounded-lg bg-black/60 px-3 text-xs font-semibold backdrop-blur hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-white">
                       <Icon name="eye" className="h-4 w-4" /> Toàn màn hình
                     </Link>
@@ -242,7 +426,7 @@ export default function SeatSelection() {
                 <div className="min-w-0 flex-1">
                   <p className="text-base font-bold">{p.label}</p>
                   <p className="text-sm text-muted dark:text-muted-night">{p.zone.zone_name} · {p.zone.tier_name}</p>
-                  <Link to={`/su-kien/${data.event.slug}/xem-thu?ghe=${p.id}`} className="mt-1 inline-flex items-center gap-1 text-sm font-semibold underline">
+                  <Link to={`/su-kien/${data.event.slug}/xem-thu?ghe=${p.id}`} target={practice ? '_blank' : undefined} className="mt-1 inline-flex items-center gap-1 text-sm font-semibold underline">
                     <Icon name="eye" className="h-5 w-5" /> Xem thử 3D từ ghế này
                   </Link>
                 </div>
@@ -280,7 +464,7 @@ export default function SeatSelection() {
           <button type="button" onClick={submit} disabled={busy || count === 0} className={`${btnPrimary} w-full disabled:opacity-50`}>
             {busy ? 'Đang giữ ghế…' : 'Tiến hành bước tiếp theo'}
           </button>
-          <p className="text-sm text-muted dark:text-muted-night">Ghế được giữ 10 phút sau khi bạn bấm nút trên. Bước tiếp theo: điền thông tin người nhận vé.</p>
+          <p className="text-sm text-muted dark:text-muted-night">Ghế được giữ {Math.round(cfg.hold / 60)} phút sau khi bạn bấm nút trên. Bước tiếp theo: điền thông tin người nhận vé.</p>
         </aside>
       </div>
     </div>

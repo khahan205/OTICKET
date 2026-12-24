@@ -19,6 +19,8 @@ import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import SeatSelection from './pages/SeatSelection.jsx';
 import Tickets from './pages/Tickets.jsx';
+import Practice from './pages/Practice.jsx';
+import PracticeRun from './pages/PracticeRun.jsx';
 import Checkin from './pages/Checkin.jsx';
 import VnpayReturn from './pages/VnpayReturn.jsx';
 // The 3D page is heavy (three.js), so it is only loaded when the user opens it
@@ -96,6 +98,8 @@ export default function App() {
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route path="/quan-tri" element={<RequireAuth><Admin /></RequireAuth>} />
             <Route path="/ve-cua-toi" element={<RequireAuth><Tickets /></RequireAuth>} />
+            <Route path="/luyen-san-ve" element={<Practice />} />
+            <Route path="/luyen-san-ve/:key" element={<PracticeRun />} />
             <Route path="/trang/:slug" element={<InfoPage />} />
             <Route path="*" element={<ComingSoon title="Không tìm thấy trang" />} />
           </Routes>

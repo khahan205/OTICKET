@@ -7,6 +7,7 @@ const ITEMS = [
   { to: '/', label: 'Khám phá', icon: 'explore' },
   { to: '/yeu-thich', label: 'Quan tâm', icon: 'heart' },
   { to: '/ve-cua-toi', label: 'Vé của tôi', icon: 'ticket' },
+  { to: '/luyen-san-ve', label: 'Luyện săn vé', icon: 'target' },
   { to: '/the-thanh-vien', label: 'Thẻ thành viên', icon: 'star' },
   { to: '/blog', label: 'Blog', icon: 'list' },
 ];
