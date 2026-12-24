@@ -420,6 +420,15 @@ CREATE TABLE blog_posts (
 ) ENGINE=InnoDB;
 
 -- =====================================================================
+-- 9. SITE SETTINGS (chosen by the site admin, e.g. season = auto | spring | summer | autumn | winter | off)
+-- =====================================================================
+CREATE TABLE site_settings (
+  name        VARCHAR(50) PRIMARY KEY,
+  value       VARCHAR(255) NOT NULL,
+  updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- =====================================================================
 -- SAMPLE QUERIES (used by the backend)
 -- =====================================================================
 -- Hold seats for 10 minutes, safe when many people click at once: a seat can only be held

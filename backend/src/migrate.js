@@ -253,6 +253,17 @@ const STEPS = [
     needed: async () => !(await columnType('payments', 'method')).includes("'vnpay'"),
     sql: [`ALTER TABLE payments MODIFY method ENUM('card','ewallet','bank_transfer','vnpay') NOT NULL`],
   },
+  {
+    name: 'cài đặt chung của trang (site_settings)',
+    needed: async () => !(await tableExists('site_settings')),
+    sql: [
+      `CREATE TABLE site_settings (
+         name        VARCHAR(50) PRIMARY KEY,
+         value       VARCHAR(255) NOT NULL,
+         updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+    ],
+  },
 ];
 
 export async function migrate() {
