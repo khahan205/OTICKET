@@ -10,12 +10,12 @@ import Favorites from './pages/Favorites.jsx';
 import InfoPage from './pages/InfoPage.jsx';
 import MembershipDetail from './pages/MembershipDetail.jsx';
 import Memberships from './pages/Memberships.jsx';
-import Sidebar from './components/Sidebar.jsx';
 import SeasonalEffect, { seasonOf } from './components/SeasonalEffect.jsx';
 import Checkout from './pages/Checkout.jsx';
 import EventDetail from './pages/EventDetail.jsx';
 import HolderInfo from './pages/HolderInfo.jsx';
 import Home from './pages/Home.jsx';
+import Cover from './pages/Cover.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import SeatSelection from './pages/SeatSelection.jsx';
@@ -25,6 +25,8 @@ import PracticeRun from './pages/PracticeRun.jsx';
 import Checkin from './pages/Checkin.jsx';
 import VnpayReturn from './pages/VnpayReturn.jsx';
 import { tx, useLang } from './i18n.jsx';
+import { VinylLoader } from './components/Concert.jsx';
+import useScrollReveal from './lib/useScrollReveal.js';
 // The 3D page is heavy (three.js), so it is only loaded when the user opens it
 const View3D = lazy(() => import('./pages/View3D.jsx'));
 
@@ -42,16 +44,22 @@ function ComingSoon({ title }) {
 function RequireAuth({ children }) {
   const { user, ready } = useAuth();
   const location = useLocation();
-  if (!ready) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải…')}</p>;
+  if (!ready) return <VinylLoader label={tx('Đang tải…')} />;
   if (!user) return <Navigate to="/dang-nhap" replace state={{ from: location.pathname + location.search }} />;
   return children;
 }
 
 export default function App() {
-  const [collapsed, setCollapsed] = useState(false);   // collapse the sidebar (desktop)
-  const [drawerOpen, setDrawerOpen] = useState(false); // open the menu (mobile)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  // Cover page: shown once per browser session when someone lands on the homepage; "Buy tickets now" opens the site
+  const [entered, setEntered] = useState(() => sessionStorage.getItem('oticket.entered') === '1');
+  const enterSite = () => { sessionStorage.setItem('oticket.entered', '1'); setEntered(true); };
+  // Arriving on any other page (shared link, refresh) counts as entered: the cover never interrupts browsing
+  useEffect(() => { if (!entered && (pathname !== '/' || search || hash)) enterSite(); }, [entered, pathname, search, hash]);
+  // Scroll animations everywhere except the task pages, where things must not move around
+  const calm = /\/(chon-ghe|thanh-toan|thong-tin|soat-ve|quan-tri)(\/|$)/.test(pathname);
+  useScrollReveal(entered && !calm, pathname);
   useLang(); // re-render the whole tree when the language changes
   const { user } = useAuth();
   // Seasonal effect, set site-wide by the admin: 'auto' follows the current month, 'off' disables it, or a fixed season
@@ -80,18 +88,18 @@ export default function App() {
       </Suspense>
     );
   }
+  if (!entered && pathname === '/' && !search && !hash) return <Cover onEnter={enterSite} />;
   // Login / register are shown on their own, without sidebar and header
   if (pathname === '/dang-nhap') return <Login />;
   if (pathname === '/dang-ky') return <Register />;
 
   return (
-    <div className="min-h-screen md:flex">
-      <Sidebar collapsed={collapsed} drawerOpen={drawerOpen} dark={dark} onToggleTheme={toggleTheme}
-        onToggleCollapse={() => setCollapsed((c) => !c)} onClose={() => setDrawerOpen(false)} />
-      <div className="min-w-0 flex-1">
-        <Header collapsed={collapsed} onMenu={() => setDrawerOpen(true)}
+    <div className="site min-h-screen">
+      <div className="min-w-0">
+        <Header dark={dark} onToggleTheme={toggleTheme}
           seasonMode={user?.role === 'admin' ? seasonMode : null} season={season} onSeason={changeSeason} />
         <main className="mx-auto max-w-[88rem] px-4 pb-12 pt-6 md:px-9">
+          <div key={pathname} className="page-in">
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/su-kien/:key" element={<EventDetail />} />
@@ -110,11 +118,17 @@ export default function App() {
             <Route path="/luyen-san-ve" element={<Practice />} />
             <Route path="/luyen-san-ve/:key" element={<PracticeRun />} />
             <Route path="/trang/:slug" element={<InfoPage />} />
+            <Route path="/gioi-thieu" element={<Home about />} />
             <Route path="*" element={<ComingSoon title={tx('Không tìm thấy trang')} />} />
           </Routes>
+          </div>
         </main>
         <Footer />
       </div>
+      {/* Reading progress along the top edge */}
+      <div className="scroll-progress pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 bg-linear-to-r from-brand via-brand-soft to-white" aria-hidden="true" />
+      {/* Film grain over everything (decorative) */}
+      <div className="grain pointer-events-none fixed inset-0 z-[14]" aria-hidden="true" />
       <SeasonalEffect season={season} />
     </div>
   );

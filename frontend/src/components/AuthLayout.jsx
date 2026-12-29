@@ -21,7 +21,7 @@ export function Field({ label, hint, ...props }) {
   return (
     <label className="flex flex-col gap-2 text-sm text-muted dark:text-muted-night">
       {label}
-      <input className={`${fieldClass} text-ink dark:text-neutral-100`} {...props} />
+      <input className={`${fieldClass} text-ink dark:text-ice`} {...props} />
       {hint && <span className="text-xs">{hint}</span>}
     </label>
   );

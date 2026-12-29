@@ -9,7 +9,7 @@ const CONTENT = tmap({
     { h: '1. Chọn sự kiện và suất diễn', p: ['Mở trang sự kiện, xem mục "Lịch diễn" và bấm "Mua vé ngay" ở suất bạn muốn.'] },
     { h: '2. Chọn chỗ', p: [
       'Bấm vào một khu trên sơ đồ để phóng to. Khu ghế ngồi: bấm chọn từng ghế. Khu đứng và khu xếp ghế tự động: chọn số lượng vé.',
-      'Bạn có thể bấm "Xem thử 3D" để xem góc nhìn tới sân khấu từ đúng chỗ ngồi trước khi mua.',
+      'Bạn có thể bấm "Xem thử Seatmap 3D" để xem góc nhìn tới sân khấu từ đúng chỗ ngồi trước khi mua.',
       'Bấm "Tiến hành bước tiếp theo": chỗ của bạn được giữ trong 10 phút.',
     ] },
     { h: '3. Điền thông tin người nhận vé', p: ['Họ tên, ngày sinh, số CCCD, email và số điện thoại. Vé mang tên người này (vé chính chủ) và có thể được đối chiếu khi vào cổng.'] },

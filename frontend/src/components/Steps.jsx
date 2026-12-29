@@ -12,7 +12,7 @@ export default function Steps({ current, resale = false }) {
         return (
           <li key={label} className="flex items-center gap-3" aria-current={state === 'now' ? 'step' : undefined}>
             <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-bold ${
-              state === 'next' ? 'border border-neutral-300 text-muted dark:border-night-line dark:text-muted-night' : 'bg-brand text-ink'}`}>
+              state === 'next' ? 'border border-neutral-300 text-muted dark:border-night-line dark:text-muted-night' : 'bg-brand text-white'}`}>
               {n}
             </span>
             <span className={state === 'now' ? 'font-semibold' : 'text-muted dark:text-muted-night'}>{label}</span>

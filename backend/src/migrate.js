@@ -264,6 +264,19 @@ const STEPS = [
        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
     ],
   },
+  {
+    name: 'vé khu đứng không đánh số chỗ (order_items.seat_label)',
+    needed: async () => {
+      const [[r]] = await pool.query(
+        `SELECT COUNT(*) AS n FROM order_items oi JOIN seats s ON s.id = oi.seat_id JOIN venue_sections vs ON vs.id = s.section_id
+         WHERE vs.kind = 'standing' AND oi.seat_label <> CONCAT(oi.zone_name, ' · Vé đứng')`);
+      return r.n > 0;
+    },
+    sql: [
+      `UPDATE order_items oi JOIN seats s ON s.id = oi.seat_id JOIN venue_sections vs ON vs.id = s.section_id
+       SET oi.seat_label = CONCAT(oi.zone_name, ' · Vé đứng') WHERE vs.kind = 'standing'`,
+    ],
+  },
 ];
 
 export async function migrate() {

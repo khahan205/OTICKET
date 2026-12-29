@@ -39,14 +39,31 @@ export async function releaseOrder(conn, orderId) {
      WHERE held_by_order_id = ? AND status = 'held'`, [orderId]);
 }
 
-// Clean up expired holds and orders of one event
+// Clean up expired holds and orders of one event.
+// Runs at the start of every seat hold, so it must not lock much: a plain UPDATE ... WHERE status = 'held'
+// locks the whole "held" index range of the event (even when nothing has expired), and under a ticket rush
+// those range locks deadlock with the transactions that are holding seats (found by the Java load test).
+// So: find expired rows with a non-locking read first (usually none), then update only those rows by key,
+// in key order, re-checking the condition in case another request released them in the meantime.
 export async function releaseExpired(conn, eventId) {
-  await conn.query(
-    `UPDATE event_seats SET status = 'available', held_by_order_id = NULL, held_until = NULL
-     WHERE event_id = ? AND status = 'held' AND held_until < NOW()`, [eventId]);
-  await conn.query(
-    `UPDATE resale_listings SET status = 'active', held_by_order_id = NULL, held_until = NULL
-     WHERE event_id = ? AND status = 'held' AND held_until < NOW()`, [eventId]);
-  await conn.query(
-    `UPDATE orders SET status = 'expired' WHERE event_id = ? AND status = 'pending' AND expires_at < NOW()`, [eventId]);
+  const [seats] = await conn.query(
+    `SELECT seat_id FROM event_seats WHERE event_id = ? AND status = 'held' AND held_until < NOW() ORDER BY seat_id`, [eventId]);
+  if (seats.length) {
+    await conn.query(
+      `UPDATE event_seats SET status = 'available', held_by_order_id = NULL, held_until = NULL
+       WHERE event_id = ? AND seat_id IN (?) AND status = 'held' AND held_until < NOW()`, [eventId, seats.map((r) => r.seat_id)]);
+  }
+  const [listings] = await conn.query(
+    `SELECT id FROM resale_listings WHERE event_id = ? AND status = 'held' AND held_until < NOW() ORDER BY id`, [eventId]);
+  if (listings.length) {
+    await conn.query(
+      `UPDATE resale_listings SET status = 'active', held_by_order_id = NULL, held_until = NULL
+       WHERE id IN (?) AND status = 'held' AND held_until < NOW()`, [listings.map((r) => r.id)]);
+  }
+  const [orders] = await conn.query(
+    `SELECT id FROM orders WHERE event_id = ? AND status = 'pending' AND expires_at < NOW() ORDER BY id`, [eventId]);
+  if (orders.length) {
+    await conn.query(
+      `UPDATE orders SET status = 'expired' WHERE id IN (?) AND status = 'pending' AND expires_at < NOW()`, [orders.map((r) => r.id)]);
+  }
 }

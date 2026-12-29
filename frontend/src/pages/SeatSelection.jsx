@@ -12,6 +12,7 @@ import { centerSeat, flattenZones } from '../lib/viewRig.js';
 import { DIFFICULTY, dropPass, grantPass, loadGhosts, passLeft, rivalName, rivalPurchase, saveGhosts, withGhosts } from '../lib/rush.js';
 import useCountdown from '../useCountdown.js';
 import { locale, tx } from '../i18n.jsx';
+import { VinylLoader } from '../components/Concert.jsx';
 
 const Venue3D = lazy(() => import('../components/Venue3D.jsx'));
 
@@ -268,7 +269,7 @@ export default function SeatSelection({ practice = null }) {
   }, [data, gate === 'expired' || !gate, cap, key, max]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) return <p role="alert" className="text-base">{error}. <Link to="/" className="underline">{tx('Về trang chủ')}</Link></p>;
-  if (!data) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải sơ đồ ghế…')}</p>;
+  if (!data) return <VinylLoader label={tx('Đang tải sơ đồ ghế…')} />;
   if (data.event.sale_state !== 'on_sale' && !practice) {
     return (
       <div>
@@ -302,11 +303,11 @@ export default function SeatSelection({ practice = null }) {
           ? <button type="button" onClick={practice.onQuit} className="text-sm underline">{tx('← Dừng luyện tập')}</button>
           : <Link to={`/su-kien/${data.event.slug}`} className="text-sm underline">← {data.event.title}</Link>}
         <h1 className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-bold">{tx('Chọn ghế')}
-          {practice && <span className="rounded-lg bg-brand/15 px-2.5 py-1 text-sm font-semibold text-[#007A33] dark:text-brand-soft">{tx('Luyện tập ·')} {cfg.label}</span>}
+          {practice && <span className="rounded-lg bg-brand/15 px-2.5 py-1 text-sm font-semibold text-[#B00818] dark:text-brand-soft">{tx('Luyện tập ·')} {cfg.label}</span>}
         </h1>
         <p className="text-sm text-muted dark:text-muted-night">{data.venue.name} · {formatDateTime(data.event.starts_at)}</p>
         {data.event.member_presale && (
-          <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-brand/15 px-4 py-1.5 text-sm font-semibold text-[#007A33] dark:text-brand-soft">
+          <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-brand/15 px-4 py-1.5 text-sm font-semibold text-[#B00818] dark:text-brand-soft">
             <Icon name="star" className="h-4 w-4" /> {tx('Bạn đang mua sớm nhờ thẻ thành viên')}
           </p>
         )}
@@ -321,7 +322,7 @@ export default function SeatSelection({ practice = null }) {
       )}
 
       {gate !== 'queue' && !data.my_order && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-[#161616] px-5 py-3 text-sm text-white">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl bg-[#1c1c1f] px-5 py-3 text-sm text-white">
           {selSeconds != null && (
             <span className={`flex items-center gap-2 font-semibold ${selLeft <= 60 ? 'text-[#FF6B6B]' : ''}`}>
               <Icon name="calendar" className="h-4 w-4" /> {tx('Lượt chọn ghế còn')} <b className="font-mono text-base tabular-nums">{formatCountdown(selLeft)}</b>
@@ -337,7 +338,7 @@ export default function SeatSelection({ practice = null }) {
 
       <div className="pointer-events-none fixed bottom-4 right-4 z-30 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
         {toasts.map((t) => (
-          <p key={t.id} className={`rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ${t.tone === 'hot' ? 'bg-[#E53935] text-white' : 'bg-[#161616] text-white'}`}>
+          <p key={t.id} className={`rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ${t.tone === 'hot' ? 'bg-[#E53935] text-white' : 'bg-[#1c1c1f] text-white'}`}>
             {t.tone === 'hot' ? '🔥 ' : ''}{t.text}
           </p>
         ))}
@@ -356,7 +357,7 @@ export default function SeatSelection({ practice = null }) {
       )}
 
       <div className="flex flex-col gap-6 lg:flex-row">
-        <section aria-label={tx('Sơ đồ ghế')} className="min-w-0 flex-1 rounded-2xl bg-[#161616] p-5 text-white">
+        <section aria-label={tx('Sơ đồ ghế')} className="min-w-0 flex-1 rounded-2xl bg-[#1c1c1f] p-5 text-white">
           {focusZone ? (
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <button type="button" onClick={() => setFocus(null)}
@@ -398,7 +399,9 @@ export default function SeatSelection({ practice = null }) {
                   <>
                     <Suspense fallback={<p className="flex h-full items-center justify-center text-sm text-neutral-300">{tx('Đang tải cảnh 3D…')}</p>}>
                       <Venue3D venue={data.venue} event={data.event} zones={data.zones} seats={flat} seat={previewSeat} crowd="full" wheelZoom={false}
-                        label={tx('Góc nhìn 3D từ {label}, {zone_name}. Kéo để nhìn quanh.', { label: previewSeat.label, zone_name: previewSeat.zone_name })} />
+                        label={previewSeat.kind === 'standing'
+                          ? tx('Góc nhìn 3D từ khu đứng {zone_name}. Kéo để nhìn quanh.', { zone_name: previewSeat.zone_name })
+                          : tx('Góc nhìn 3D từ {label}, {zone_name}. Kéo để nhìn quanh.', { label: previewSeat.label, zone_name: previewSeat.zone_name })} />
                     </Suspense>
                     <p className="pointer-events-none absolute left-2 top-2 max-w-[70%] truncate rounded-lg bg-black/60 px-2.5 py-1 text-xs font-semibold backdrop-blur">
                       {previewSeat.kind === 'standing' ? previewSeat.zone_name : previewSeat.label}
@@ -428,7 +431,7 @@ export default function SeatSelection({ practice = null }) {
                   <p className="text-base font-bold">{p.label}</p>
                   <p className="text-sm text-muted dark:text-muted-night">{p.zone.zone_name} · {p.zone.tier_name}</p>
                   <Link to={`/su-kien/${data.event.slug}/xem-thu?ghe=${p.id}`} target={practice ? '_blank' : undefined} className="mt-1 inline-flex items-center gap-1 text-sm font-semibold underline">
-                    <Icon name="eye" className="h-5 w-5" /> {tx('Xem thử 3D từ ghế này')}
+                    <Icon name="eye" className="h-5 w-5" /> {tx('Xem thử Seatmap 3D từ ghế này')}
                   </Link>
                 </div>
                 <div className="text-right">

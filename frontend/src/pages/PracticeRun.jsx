@@ -13,6 +13,7 @@ import { DIFFICULTY, GRADE_STYLE, formatDuration, gradeRun, savePractice } from 
 import useCountdown from '../useCountdown.js';
 import SeatSelection from './SeatSelection.jsx';
 import { tx, tmap } from '../i18n.jsx';
+import { VinylLoader } from '../components/Concert.jsx';
 
 const card = 'rounded-2xl border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface';
 const METHODS = tmap([
@@ -93,7 +94,7 @@ export default function PracticeRun() {
   }), [show, difficulty]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) return <p role="alert" className="text-base">{error}. <Link to="/luyen-san-ve" className="underline">{tx('Quay lại')}</Link></p>;
-  if (!ev) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải sự kiện…')}</p>;
+  if (!ev) return <VinylLoader label={tx('Đang tải sự kiện…')} />;
 
   if (stage === 'rush') return <SeatSelection key={attempt} practice={practice} />;
   if (stage === 'holder' || stage === 'pay') {
@@ -121,7 +122,7 @@ export default function PracticeRun() {
           <div className="flex gap-5">
             <Img sources={posterSources(ev)} seed={ev.slug} className="hidden h-36 w-28 shrink-0 rounded-xl sm:block" />
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#007A33] dark:text-brand-soft">{tx('Luyện săn vé')}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B00818] dark:text-brand-soft">{tx('Luyện săn vé')}</p>
               <h1 className="mt-1 text-2xl font-bold">{ev.title}</h1>
               <p className="mt-1 text-sm text-muted dark:text-muted-night">{ev.venue.name}</p>
             </div>
@@ -281,7 +282,7 @@ function Checkout({ stage, sel, cfg, user, holdStart, onInfo, onRetry, onPaid, o
         <button type="button" onClick={onQuit} className="text-sm underline">{tx('← Dừng luyện tập')}</button>
         <h1 className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-bold">
           {stage === 'holder' ? tx('Thông tin người nhận vé') : tx('Thanh toán')}
-          <span className="rounded-lg bg-brand/15 px-2.5 py-1 text-sm font-semibold text-[#007A33] dark:text-brand-soft">{tx('Luyện tập ·')} {cfg.label}</span>
+          <span className="rounded-lg bg-brand/15 px-2.5 py-1 text-sm font-semibold text-[#B00818] dark:text-brand-soft">{tx('Luyện tập ·')} {cfg.label}</span>
         </h1>
         <p className="mt-1 text-sm text-muted dark:text-muted-night">{tx('Đơn hàng')} {code}</p>
       </div>
@@ -363,7 +364,7 @@ function Result({ r, ev, sel, cfg, onAgain, onHarder }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div className={`${card} overflow-hidden`}>
-        <div className="flex flex-wrap items-center gap-5 bg-[#161616] p-6 text-white">
+        <div className="flex flex-wrap items-center gap-5 bg-[#1c1c1f] p-6 text-white">
           <span className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl text-5xl font-black ${GRADE_STYLE[r.grade]}`}>{r.grade}</span>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-soft">{tx('Kết quả luyện tập ·')} {cfg.label}</p>
@@ -401,7 +402,7 @@ function Result({ r, ev, sel, cfg, onAgain, onHarder }) {
       </div>
 
       {r.ok && sel && (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1B1B1F] to-[#0B3D20] p-6 text-white">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#232327] to-[#3a0a12] p-6 text-white">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-brand-soft">{tx('Vé luyện tập · không có giá trị sử dụng')}</p>
           <p className="mt-2 text-xl font-bold">{sel.event.title}</p>
           <p className="text-sm text-neutral-300">{sel.venue.name} · {formatDateTime(sel.event.starts_at)}</p>

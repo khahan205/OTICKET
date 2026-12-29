@@ -20,25 +20,27 @@ export function BlogCover({ post, className = '', big = false }) {
   );
 }
 
+const cardBox = 'glow-hover rounded-2xl border border-neutral-200 bg-white focus-visible:outline-2 focus-visible:outline-brand dark:border-night-line dark:bg-night-surface';
+
 // One row in the post list. featured: featured post (large image on the left, excerpt on the right)
 export default function BlogCard({ post, featured = false }) {
   if (featured) {
     return (
-      <Link to={`/blog/${post.slug}`} className="group grid gap-5 rounded-2xl focus-visible:outline-2 focus-visible:outline-brand md:grid-cols-2">
-        <BlogCover post={post} big className="aspect-video w-full" />
-        <div className="flex flex-col gap-3">
-          <p className="text-sm font-semibold text-[#007A33] dark:text-brand-soft">{BLOG_LABEL[post.category]} · {formatDate(post.published_at)}</p>
-          <h3 className="text-2xl font-extrabold leading-snug group-hover:underline">{post.title}</h3>
+      <Link to={`/blog/${post.slug}`} className={`${cardBox} group grid gap-5 p-2.5 md:grid-cols-2`}>
+        <BlogCover post={post} big className="aspect-video w-full rounded-xl" />
+        <div className="flex flex-col gap-3 p-2 md:justify-center md:p-4">
+          <p className="text-sm font-semibold text-[#B00818] dark:text-brand-soft">{BLOG_LABEL[post.category]} · {formatDate(post.published_at)}</p>
+          <h3 className="text-2xl font-semibold leading-snug tracking-[-0.02em] group-hover:underline md:text-3xl">{post.title}</h3>
           {post.excerpt && <p className="text-base leading-7 text-muted dark:text-muted-night">{post.excerpt}</p>}
         </div>
       </Link>
     );
   }
   return (
-    <Link to={`/blog/${post.slug}`} className="group flex gap-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-brand">
-      <BlogCover post={post} className="aspect-video w-40 shrink-0 sm:w-56" />
-      <div className="min-w-0">
-        <p className="text-xs font-semibold text-[#007A33] dark:text-brand-soft">{BLOG_LABEL[post.category]} · {formatDate(post.published_at)}</p>
+    <Link to={`/blog/${post.slug}`} className={`${cardBox} group flex h-full gap-4 p-2.5`}>
+      <BlogCover post={post} className="aspect-video w-36 shrink-0 rounded-xl sm:w-52" />
+      <div className="min-w-0 py-1 pr-1">
+        <p className="text-xs font-semibold text-[#B00818] dark:text-brand-soft">{BLOG_LABEL[post.category]} · {formatDate(post.published_at)}</p>
         <h3 className="mt-1 line-clamp-2 text-base font-bold group-hover:underline">{post.title}</h3>
         {post.excerpt && <p className="mt-1 line-clamp-2 text-sm text-muted dark:text-muted-night">{post.excerpt}</p>}
       </div>

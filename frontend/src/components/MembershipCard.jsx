@@ -20,25 +20,24 @@ export function PlanCover({ plan, className = '' }) {
 export default function MembershipCard({ plan }) {
   const active = plan.mine?.active;
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white/80 dark:border-night-line dark:bg-night-surface/80"
-      style={{ borderColor: `${plan.color}55` }}>
-      <Link to={`/the-thanh-vien/${plan.slug}`} className="block focus-visible:outline-2 focus-visible:outline-brand" aria-label={tx('Xem thẻ {name}', { name: plan.name })}>
-        <PlanCover plan={plan} className="aspect-[16/8] w-full" />
+    <div className="glow-hover group flex h-full flex-col rounded-2xl border border-neutral-200 bg-white p-2.5 dark:border-night-line dark:bg-night-surface">
+      <Link to={`/the-thanh-vien/${plan.slug}`} className="block overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-brand" aria-label={tx('Xem thẻ {name}', { name: plan.name })}>
+        <PlanCover plan={plan} className="aspect-[16/8] w-full transition-transform duration-500 group-hover:scale-105" />
       </Link>
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <Link to={`/the-thanh-vien/${plan.slug}`} className="text-lg font-bold hover:underline" style={{ color: plan.color }}>{plan.name}</Link>
+      <div className="flex flex-1 flex-col gap-2 px-1.5 pb-1.5 pt-4">
+        <Link to={`/the-thanh-vien/${plan.slug}`} className="text-lg font-semibold hover:underline">{plan.name}</Link>
         <p className="text-sm text-muted dark:text-muted-night">{plan.owner_name}</p>
         {plan.presale_hours > 0 && (
           <p className="flex items-center gap-1.5 text-sm font-semibold"><Icon name="ticket" className="h-4 w-4 text-brand" /> {tx('Mua vé sớm')} {plan.presale_hours} {tx('giờ')}</p>
         )}
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-          <p className="text-lg font-extrabold text-[#007A33] dark:text-brand-soft">{formatPrice(plan.price)}</p>
+          <p className="text-lg font-extrabold text-[#B00818] dark:text-brand-soft">{formatPrice(plan.price)}</p>
           <p className="text-sm font-semibold">{plan.duration_months} {tx('tháng')}</p>
         </div>
         <Link to={`/the-thanh-vien/${plan.slug}`}
-          className={`flex h-11 items-center justify-center rounded-xl text-sm font-bold focus-visible:outline-2 focus-visible:outline-brand ${
-            active ? 'border border-brand text-[#007A33] dark:text-brand-soft' : 'bg-brand text-ink hover:brightness-110'}`}>
-          {active ? tx('Đang là thành viên') : 'Tham gia ngay'}
+          className={`mt-1 flex h-11 items-center justify-center rounded-full text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-brand ${
+            active ? 'border-[1.5px] border-current/50' : 'bg-[#28282a] text-white hover:bg-black dark:bg-white dark:text-black dark:shadow-[0_0_18px_rgb(255_255_255/0.25)] dark:hover:bg-white'}`}>
+          {active ? tx('Đang là thành viên') : tx('Tham gia ngay')}
         </Link>
       </div>
     </div>

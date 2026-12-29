@@ -44,6 +44,14 @@ export const CATEGORY_LABELS = tmap({
 // Shared image for events without their own poster/banner. Replace the file (or change this path) to use another image.
 export const DEFAULT_EVENT_IMAGE = '/images/default-event.gif';
 export const posterSources = (e) => [e.poster_url, `/images/posters/${e.slug}.jpg`, DEFAULT_EVENT_IMAGE];
+// Site-wide concert photo: backdrop for hero frames when an event has no artwork of its own
+export const CROWD_IMAGE = '/images/site/concert-crowd.jpg';
+// Stage lights over a cheering crowd: the background of the whole site and the cover page
+export const STAGE_IMAGE = '/images/site/stage-lights.jpg';
+// Stadium full of lightsticks: the cover page photo
+export const COVER_IMAGE = '/images/site/cover-stadium.jpg';
+// Hero frames: the event's own banner / poster if any, otherwise the concert photo (never the pixel-art placeholder)
+export const heroSources = (e) => [`/images/banners/${e.slug}.jpg`, e.poster_url, `/images/posters/${e.slug}.jpg`, CROWD_IMAGE];
 export const bannerSources = (e) => [`/images/banners/${e.slug}.jpg`, e.poster_url, `/images/posters/${e.slug}.jpg`, DEFAULT_EVENT_IMAGE];
 export const artistSources = (a) => [a.image_url, `/images/artists/${a.slug}.jpg`];
 export const venueSources = (v) => [`/images/venues/venue-${v.id}.jpg`];

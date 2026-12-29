@@ -8,6 +8,7 @@ import { btnPrimary } from '../components/ui.js';
 import { formatCountdown } from '../format.js';
 import useCountdown from '../useCountdown.js';
 import { tx } from '../i18n.jsx';
+import { VinylLoader } from '../components/Concert.jsx';
 
 const card = 'rounded-2xl border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface';
 const EMPTY = { full_name: '', dob: '', id_number: '', email: '', phone: '' };
@@ -38,7 +39,7 @@ export default function HolderInfo() {
   const set = (key, clean = (v) => v) => (e) => setForm((f) => ({ ...f, [key]: clean(e.target.value) }));
 
   if (loadError) return <p role="alert" className="text-base">{loadError}. <Link to="/" className="underline">{tx('Về trang chủ')}</Link></p>;
-  if (!order) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải…')}</p>;
+  if (!order) return <VinylLoader label={tx('Đang tải…')} />;
   if (order.status !== 'pending') return <Navigate to={`/thanh-toan/${code}`} replace />;
 
   const backTo = order.kind === 'resale' ? `/su-kien/${order.event_slug}` : `/su-kien/${order.event_slug}/chon-ghe`;

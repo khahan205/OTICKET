@@ -91,7 +91,7 @@ function Scanner({ onCode, paused }) {
       <canvas ref={canvasRef} className="hidden" />
       {state === 'on' && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
-          <div className={`h-3/5 w-3/5 max-w-72 rounded-2xl border-4 ${paused ? 'border-white/30' : 'border-brand shadow-[0_0_30px_rgb(57_255_122/0.5)]'}`} />
+          <div className={`h-3/5 w-3/5 max-w-72 rounded-2xl border-4 ${paused ? 'border-white/30' : 'border-brand shadow-[0_0_30px_rgb(226_10_33/0.5)]'}`} />
         </div>
       )}
       {state !== 'on' && (
@@ -214,7 +214,7 @@ export default function Checkin() {
                 <dl className="grid grid-cols-2 gap-3 text-sm">
                   <div className="col-span-2"><dt className="text-muted dark:text-muted-night">Chủ vé</dt><dd className="text-xl font-bold">{t.holder_name || '—'}</dd></div>
                   <div><dt className="text-muted dark:text-muted-night">CCCD</dt><dd className="font-bold">{t.holder_id_masked || '—'}</dd></div>
-                  <div><dt className="text-muted dark:text-muted-night">Ghế</dt><dd className="font-bold">{t.seat_label}</dd></div>
+                  <div><dt className="text-muted dark:text-muted-night">Vị trí</dt><dd className="font-bold">{t.seat_label}</dd></div>
                   <div><dt className="text-muted dark:text-muted-night">Khu</dt><dd className="font-bold">{t.zone_name}</dd></div>
                   <div><dt className="text-muted dark:text-muted-night">Hạng vé</dt><dd className="font-bold">{t.tier_name}</dd></div>
                   {result.verdict === 'wrong_event' && (

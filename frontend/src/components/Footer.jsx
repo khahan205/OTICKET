@@ -10,7 +10,7 @@ const SOCIAL = [
   { key: 'tiktok', label: 'TikTok' },
   { key: 'youtube', label: 'YouTube' },
 ];
-const head = 'mb-3 text-sm font-bold text-ink dark:text-white';
+const head = 'mb-3 text-sm font-bold text-ink dark:text-ice';
 const link = 'text-sm text-muted hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-brand dark:text-muted-night dark:hover:text-white';
 
 export default function Footer() {
@@ -22,7 +22,7 @@ export default function Footer() {
           <div>
             <p className={head}>Hotline</p>
             <p className="flex items-center gap-2 text-sm text-muted dark:text-muted-night"><Icon name="phone" className="h-4 w-4" /> {SITE.hotlineHours}</p>
-            <p className="mt-1 text-xl font-extrabold text-[#007A33] dark:text-brand-soft">{SITE.hotline}</p>
+            <p className="mt-1 text-xl font-extrabold text-[#B00818] dark:text-brand-soft">{SITE.hotline}</p>
           </div>
           <div>
             <p className={head}>Email</p>
@@ -54,7 +54,7 @@ export default function Footer() {
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap gap-2 text-xs font-semibold">
               <span className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1.5 dark:border-night-line"><Icon name="shield" className="h-4 w-4 text-brand" /> {tx('Vé chính chủ')}</span>
-              <span className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1.5 dark:border-night-line"><Icon name="cube" className="h-4 w-4 text-brand" /> {tx('Xem thử 3D')}</span>
+              <span className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1.5 dark:border-night-line"><Icon name="cube" className="h-4 w-4 text-brand" /> {tx('Xem thử Seatmap 3D')}</span>
               <span className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3 py-1.5 dark:border-night-line"><Icon name="repeat" className="h-4 w-4 text-brand" /> {tx('Bán lại minh bạch')}</span>
             </div>
             {socials.length > 0 && (

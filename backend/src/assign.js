@@ -10,6 +10,8 @@ import crypto from 'node:crypto';
 // Tickets in the same order are seated together when possible (same row, consecutive seat numbers).
 
 export const PLACEHOLDER_LABEL = 'Xếp ghế khi thanh toán';
+// Standing zones have no numbered places: orders and tickets show "<zone> · Vé đứng"
+export const STANDING_LABEL = 'Vé đứng';
 
 // Placeholder order: rows farthest from the stage first (row A is closest to the stage; AA comes after Z)
 export const PLACEHOLDER_ORDER = 'CHAR_LENGTH(s.row_label) DESC, s.row_label DESC, s.seat_number';

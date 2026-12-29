@@ -38,7 +38,7 @@ export default function Login() {
       </form>
       <p className="mt-7 text-center text-base text-muted dark:text-muted-night">
         {tx('Chưa có tài khoản?')}{' '}
-        <Link to="/dang-ky" state={{ from }} className="font-semibold text-ink underline dark:text-neutral-100">{tx('Đăng ký')}</Link>
+        <Link to="/dang-ky" state={{ from }} className="font-semibold text-ink underline dark:text-ice">{tx('Đăng ký')}</Link>
       </p>
     </AuthLayout>
   );

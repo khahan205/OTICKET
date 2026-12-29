@@ -110,7 +110,7 @@ export function stageToMeters(stage, image) {
     }),
     platforms: (stage.platforms || []).map((p) => {
       const [x, y] = pxToM(p.center, image);
-      return { x, y, size: round2(p.size * image.scale), shape: p.shape || 'diamond' };
+      return { x, y, size: round2(p.size * image.scale), shape: p.shape || 'diamond' }; // diamond | square | round
     }),
     features: (stage.features || []).map((ft) => {
       const m = rect(ft.rect);
@@ -118,5 +118,8 @@ export function stageToMeters(stage, image) {
     }),
     screen: stage.screen || null,
     lighting: stage.lighting || 'festival',
+    set: stage.set || null, // themed stage build, e.g. "castle"
+    // Organizer's seatmap artwork shown under the clickable zones (only when the polygons were measured on it)
+    map: image?.backdrop ? { file: image.file, scale: image.scale, origin: image.origin } : null,
   };
 }

@@ -7,3 +7,9 @@ dist/
 backend/outbox/
 README.md
 **/README.md
+
+# Java build output
+java/**/target/
+
+# Editor settings
+.vscode/

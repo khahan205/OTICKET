@@ -18,11 +18,11 @@ export function Field({ label, hint, children, wide }) {
 // Two-step delete button (the page does not use the browser's confirm dialog)
 export function ConfirmDelete({ onConfirm, label = 'Xóa' }) {
   const [ask, setAsk] = useState(false);
-  if (!ask) return <button type="button" onClick={() => setAsk(true)} className="text-sm font-semibold text-[#007A33] underline dark:text-brand-soft">{label}</button>;
+  if (!ask) return <button type="button" onClick={() => setAsk(true)} className="text-sm font-semibold text-[#B00818] underline dark:text-brand-soft">{label}</button>;
   return (
     <span className="flex items-center gap-2 text-sm">
       Chắc chắn?
-      <button type="button" onClick={() => { setAsk(false); onConfirm(); }} className="font-bold text-[#007A33] underline dark:text-brand-soft">{label}</button>
+      <button type="button" onClick={() => { setAsk(false); onConfirm(); }} className="font-bold text-[#B00818] underline dark:text-brand-soft">{label}</button>
       <button type="button" onClick={() => setAsk(false)} className="underline">Không</button>
     </span>
   );

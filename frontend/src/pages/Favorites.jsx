@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import EventCard from '../components/EventCard.jsx';
 import { tx } from '../i18n.jsx';
+import { VinylLoader } from '../components/Concert.jsx';
 
 // Favorite events: saved with the heart button on the event page
 export default function Favorites() {
@@ -14,7 +15,7 @@ export default function Favorites() {
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl font-extrabold">{tx('Sự kiện quan tâm')}</h1>
       {error && <p role="alert" className="text-sm">{error}</p>}
-      {!items && !error && <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải…')}</p>}
+      {!items && !error && <VinylLoader label={tx('Đang tải…')} />}
       {items?.length === 0 && (
         <p className="text-base text-muted dark:text-muted-night">
           {tx('Bạn chưa lưu sự kiện nào. Bấm biểu tượng trái tim trên trang sự kiện để lưu lại.')} <Link to="/" className="font-semibold underline">{tx('Khám phá sự kiện')}</Link>

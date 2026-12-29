@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, post } from '../api.js';
 import Icon from '../components/Icon.jsx';
@@ -10,6 +10,8 @@ import { btnOutline } from '../components/ui.js';
 import { bannerSources, formatDateTime, formatPrice, formatShowTime, parseDT } from '../format.js';
 import useCountdown from '../useCountdown.js';
 import { tx, tmap } from '../i18n.jsx';
+import { VinylLoader } from '../components/Concert.jsx';
+import { download } from '../lib/jx.js';
 
 const UNLOCK_SECONDS = 300; // after unlocking, tickets lock again after 5 minutes
 
@@ -20,9 +22,9 @@ const STATES = tmap([
   { key: 'cancelled', label: 'Đã hủy' },
 ]);
 const STATE_BADGE = tmap({
-  success: { label: 'Thành công', cls: 'bg-brand font-bold text-ink' },
+  success: { label: 'Thành công', cls: 'bg-brand font-bold text-white' },
   processing: { label: 'Đang xử lý', cls: 'bg-brand-soft text-ink' },
-  cancelled: { label: 'Đã hủy', cls: 'bg-neutral-300 text-ink dark:bg-night-line dark:text-white' },
+  cancelled: { label: 'Đã hủy', cls: 'bg-neutral-300 text-ink dark:bg-night-line dark:text-ice' },
 });
 const outlineBadge = 'rounded-full border px-3 py-0.5 text-sm';
 
@@ -205,11 +207,12 @@ function InfoTable({ icon, title, rows }) {
   );
 }
 
-function OrderDetail({ data, onLock, onChanged }) {
+function OrderDetail({ data, onLock, onChanged, onDownload }) {
   const { order, tickets, items, now } = data;
   const left = Math.max(useCountdown(UNLOCK_SECONDS), 0);
   const [reselling, setReselling] = useState(null);
   const [stoppingId, setStoppingId] = useState(null);
+  const [pdf, setPdf] = useState({ busy: false, msg: '' });
   const closeResell = useCallback(() => setReselling(null), []);
   const upcoming = !isEnded(order, now);
   const subtotal = items.reduce((s, i) => s + Number(i.amount), 0);
@@ -218,6 +221,12 @@ function OrderDetail({ data, onLock, onChanged }) {
     const t = setTimeout(onLock, UNLOCK_SECONDS * 1000);
     return () => clearTimeout(t);
   }, [onLock]);
+
+  const printable = tickets.some((t) => t.code);
+  const getPdf = async () => {
+    setPdf({ busy: true, msg: '' });
+    try { await onDownload(); setPdf({ busy: false, msg: '' }); } catch (e) { setPdf({ busy: false, msg: e.message }); }
+  };
 
   // After listing / unlisting: lock the tickets and reload the list (the QR code must be reopened with the PIN)
   const stopResell = async (t) => {
@@ -233,10 +242,17 @@ function OrderDetail({ data, onLock, onChanged }) {
         <button type="button" onClick={onLock} className={`${btnOutline} h-11 gap-2 text-sm`}>
           <Icon name="left" className="h-5 w-5" /> {tx('Vé của tôi')}
         </button>
+        {printable && (
+          <button type="button" onClick={getPdf} disabled={pdf.busy} className={`${btnOutline} h-11 gap-2 text-sm disabled:opacity-60`}>
+            <Icon name="ticket" className="h-5 w-5" /> {pdf.busy ? tx('Đang tạo PDF…') : tx('Tải vé PDF')}
+          </button>
+        )}
         <span className="ml-auto inline-flex items-center gap-2 text-sm text-muted dark:text-muted-night">
           <Icon name="lock" className="h-4 w-4" /> {tx('Tự khóa sau')} {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </span>
       </div>
+
+      {pdf.msg && <p role="alert" className="-mt-4 text-sm font-semibold text-red-600 dark:text-red-400">{pdf.msg}</p>}
 
       {/* Ticket card: event name, banner, each ticket with its QR code */}
       <article className={`${panel} overflow-hidden`}>
@@ -352,13 +368,15 @@ export default function Tickets() {
   const [opening, setOpening] = useState(null);     // order waiting for the PIN
   const [unlocked, setUnlocked] = useState(null);   // { order, tickets, now } after the correct PIN
   const [msg, setMsg] = useState('');
+  // PIN kept in memory only while the order is unlocked (5 minutes at most), for the PDF download
+  const pinRef = useRef('');
 
   const load = useCallback(() => api('/tickets').then(setData).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
 
-  const lock = useCallback(() => { setUnlocked(null); window.scrollTo({ top: 0 }); }, []);
+  const lock = useCallback(() => { pinRef.current = ''; setUnlocked(null); window.scrollTo({ top: 0 }); }, []);
   const closePin = useCallback(() => setOpening(null), []);
-  const changed = useCallback((m) => { setUnlocked(null); setMsg(m); load(); }, [load]);
+  const changed = useCallback((m) => { pinRef.current = ''; setUnlocked(null); setMsg(m); load(); }, [load]);
 
   const open = (o) => {
     setMsg('');
@@ -368,15 +386,21 @@ export default function Tickets() {
 
   const unlock = async (pin) => {
     const res = await post('/tickets/unlock', { order_code: opening.order_code, pin });
+    pinRef.current = pin;
     setOpening(null);
     setUnlocked({ ...res, order: { ...res.order, poster_url: opening.poster_url } });
     window.scrollTo({ top: 0 });
   };
 
   if (error) return <p role="alert" className="text-base">{error}</p>;
-  if (!data) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải…')}</p>;
+  if (!data) return <VinylLoader label={tx('Đang tải…')} />;
 
-  if (unlocked) return <OrderDetail data={unlocked} onLock={lock} onChanged={changed} />;
+  const downloadPdf = () => download('/tickets/pdf', {
+    body: { order_code: unlocked.order.order_code, pin: pinRef.current },
+    filename: `ve-${unlocked.order.order_code}.pdf`,
+  });
+
+  if (unlocked) return <OrderDetail data={unlocked} onLock={lock} onChanged={changed} onDownload={downloadPdf} />;
 
   const list = data.orders
     .filter((o) => state === 'all' || o.state === state)
@@ -385,7 +409,7 @@ export default function Tickets() {
 
   const pill = (on) =>
     `h-10 flex-1 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-brand ${
-      on ? 'bg-brand text-ink shadow-md shadow-brand/25'
+      on ? 'bg-brand text-white shadow-md shadow-brand/25'
          : 'bg-neutral-200 text-muted hover:bg-neutral-300 dark:bg-night-line dark:text-muted-night dark:hover:bg-white/15'}`;
   const sub = (on) =>
     `relative pb-2 text-base font-semibold focus-visible:outline-2 focus-visible:outline-brand ${

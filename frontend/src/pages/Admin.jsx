@@ -179,7 +179,7 @@ function PlanAdmin({ options }) {
           <Field label="Quyền lợi" wide hint="Mỗi dòng một quyền lợi"><textarea className={area} rows={4} value={f.benefits} onChange={(e) => set({ benefits: e.target.value })} /></Field>
           <Field label="Ảnh bìa (đường dẫn)"><input className={input} value={f.cover_url} onChange={(e) => set({ cover_url: e.target.value })} /></Field>
           <label className="flex items-center gap-3 self-end pb-3 text-sm font-semibold">
-            <input type="checkbox" className="h-5 w-5 accent-[#00C853]" checked={Boolean(f.is_active)} onChange={(e) => set({ is_active: e.target.checked })} /> Đang mở bán
+            <input type="checkbox" className="h-5 w-5 accent-brand" checked={Boolean(f.is_active)} onChange={(e) => set({ is_active: e.target.checked })} /> Đang mở bán
           </label>
         </>
       )}

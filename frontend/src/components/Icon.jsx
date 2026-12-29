@@ -1,5 +1,6 @@
 const ICONS = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  bars: <path d="M6 9.5h12M6 14.5h12" />,
   search: (<><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>),
   explore: (<><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></>),
   heart: <path d="M12 20s-7-4.5-7-10a4 4 0 017-2 4 4 0 017 2c0 5.5-7 10-7 10z" />,
@@ -40,6 +41,9 @@ const ICONS = {
   logout: (<><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4" /><path d="M10 12h11M17 8l4 4-4 4" /></>),
   user: (<><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0116 0" /></>),
   tiktok:<path d="M14 3v11.5a3.5 3.5 0 11-3.5-3.5M14 3c.5 2.5 2.5 4.5 5 4.5" />,
+  arrowCircle: <><circle cx="12" cy="12" r="9" /><path d="M8 12h8M13 8.5l3.5 3.5-3.5 3.5" /></>,
+  checkCircle: <><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.7 2.7L16.5 9" /></>,
+  mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7" /></>,
 };
 
 export default function Icon({ name, className = 'h-6 w-6' }) {

@@ -122,8 +122,10 @@ router.post('/resale/:id/buy', requireAuth, handle(async (req, res) => {
     if (l.seller_id === req.user.id) throw new HttpError(400, 'Đây là vé bạn đang rao bán');
 
     // Each person can hold only one resale ticket per event at a time (prevents bulk holding)
+    // Lock the buyer's own row rather than a range of orders (see the seat hold in seats.js: gap locks deadlock)
+    await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [req.user.id]);
     const [old] = await conn.query(
-      `SELECT id FROM orders WHERE user_id = ? AND event_id = ? AND kind = 'resale' AND status = 'pending' FOR UPDATE`,
+      `SELECT id FROM orders WHERE user_id = ? AND event_id = ? AND kind = 'resale' AND status = 'pending'`,
       [req.user.id, l.event_id]);
     for (const o of old) {
       await conn.query(`UPDATE orders SET status = 'cancelled' WHERE id = ?`, [o.id]);

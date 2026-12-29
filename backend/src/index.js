@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import './config.js';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -31,6 +32,21 @@ if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY === 
 app.disable('x-powered-by');
 
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173', credentials: true }));
+
+// Optional Java service (java/oticket-service): reports, e-ticket PDFs, recommendations.
+// Set JAVA_URL (e.g. http://localhost:8080) to serve it from this same origin under /jx in production.
+// Registered before express.json() so request bodies are streamed through untouched.
+if (process.env.JAVA_URL) {
+  const target = new URL(process.env.JAVA_URL);
+  app.use('/jx', (req, res) => {
+    const up = http.request({
+      hostname: target.hostname, port: target.port || 80, method: req.method, path: req.originalUrl,
+      headers: { ...req.headers, host: target.host },
+    }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
+    up.on('error', () => { if (!res.headersSent) res.status(503).json({ error: 'Dịch vụ Java chưa chạy' }); });
+    req.pipe(up);
+  });
+}
 app.use(express.json());
 app.use(cookieParser());
 

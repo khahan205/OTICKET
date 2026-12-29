@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { optionalAuth, requireAuth } from '../auth.js';
 import { pool } from '../db.js';
-import { PLACEHOLDER_LABEL, PLACEHOLDER_ORDER } from '../assign.js';
+import { PLACEHOLDER_LABEL, STANDING_LABEL, PLACEHOLDER_ORDER } from '../assign.js';
 import { holdExpiry, insertOrder, releaseExpired } from '../holds.js';
 import { presaleFor } from '../presale.js';
 import { HttpError, handle, withTx } from '../http.js';
@@ -83,7 +83,8 @@ router.get('/:key/seats', optionalAuth, handle(async (req, res) => {
     venue: {
       name: ev.venue_name, type: ev.venue_type, stage,
       runways: cfg.runways || [], platforms: cfg.platforms || [], features: cfg.features || [],
-      screen: cfg.screen || null, lighting: cfg.lighting || ev.venue_type,
+      screen: cfg.screen || null, lighting: cfg.lighting || ev.venue_type, set: cfg.set || null,
+      map: cfg.map || null,
     },
     // outline: zone polygon (meters), facing: direction seats face. Older zones without them get null (the UI computes them).
     zones: zones.map(({ section_id, layout, ...z }) => {
@@ -128,8 +129,12 @@ router.post('/:key/hold', requireAuth, handle(async (req, res) => {
 
     // 1) Cancel this person's previous seat hold for this event (to start over).
     //    First-hand orders only; resale orders are not affected.
+    //    Locking the buyer's own user row keeps two clicks of the same person in order. A locking read on orders
+    //    instead would take gap locks when the buyer has no order yet, and in a ticket rush every new buyer then
+    //    shares the same gap and deadlocks on the INSERT below (found by the Java load test).
+    await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [req.user.id]);
     const [old] = await conn.query(
-      `SELECT id FROM orders WHERE user_id = ? AND event_id = ? AND kind = 'primary' AND status = 'pending' FOR UPDATE`,
+      `SELECT id FROM orders WHERE user_id = ? AND event_id = ? AND kind = 'primary' AND status = 'pending'`,
       [req.user.id, ev.id]);
     if (old.length) {
       const oldIds = old.map((o) => o.id);
@@ -155,6 +160,7 @@ router.post('/:key/hold', requireAuth, handle(async (req, res) => {
     //    SKIP LOCKED: two people holding at the same time get different spots instead of fighting over the same one.
     const allSeatIds = [...seatIds];
     const placeholders = new Set();
+    const standingIds = new Set(); // standing spots: tickets show the zone only, no spot number
     for (const [zoneCode, qty] of standing) {
       const [[zone]] = await conn.query(
         `SELECT es.section_id, es.seat_assignment, vs.kind FROM event_sections es JOIN venue_sections vs ON vs.id = es.section_id
@@ -170,6 +176,7 @@ router.post('/:key/hold', requireAuth, handle(async (req, res) => {
       if (free.length < qty) throw new HttpError(409, `Khu ${zoneCode} không còn đủ ${qty} chỗ`);
       allSeatIds.push(...free.map((r) => r.seat_id));
       if (zone.kind === 'seated') for (const r of free) placeholders.add(r.seat_id);
+      else for (const r of free) standingIds.add(r.seat_id);
     }
 
     // 4) Get prices and names (tier, zone, seat) to store in the order
@@ -202,7 +209,8 @@ router.post('/:key/hold', requireAuth, handle(async (req, res) => {
     await conn.query(
       `INSERT INTO order_items (order_id, seat_id, tier_id, unit_price, tier_name, zone_name, seat_label) VALUES ?`,
       [details.map((d) => [orderId, d.seat_id, d.tier_id, d.price, d.tier_name, d.zone_name,
-        placeholders.has(d.seat_id) ? `${d.zone_name} · ${PLACEHOLDER_LABEL}` : d.seat_label])]);
+        placeholders.has(d.seat_id) ? `${d.zone_name} · ${PLACEHOLDER_LABEL}`
+          : standingIds.has(d.seat_id) ? `${d.zone_name} · ${STANDING_LABEL}` : d.seat_label])]);
     return { order_code: code };
   });
 

@@ -1,17 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth.jsx';
 import Icon from './Icon.jsx';
-import Logo from './Logo.jsx';
+import { LogoMark } from './Logo.jsx';
 import { SEASONS, seasonOf } from './SeasonalEffect.jsx';
-import { tx } from '../i18n.jsx';
+import { LANGS, tmap, tx, useLang } from '../i18n.jsx';
 
-// Buttons on the header's green background: black border and text (Spotify-like)
-const headerBtn =
-  'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-black/25 text-ink ' +
-  'hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-ink';
+// Main sections in the white pill (the member pages live in the account menu)
+export const NAV_ITEMS = tmap([
+  { to: '/gioi-thieu', label: 'Giới thiệu' },
+  { to: '/', label: 'Khám phá' },
+  { to: '/luyen-san-ve', label: 'Luyện săn vé' },
+  { to: '/the-thanh-vien', label: 'Thẻ thành viên' },
+  { to: '/blog', label: 'Blog' },
+]);
 
-// Seasonal effect picker (site admin only): automatic (by month), a fixed season, or off. Applies to every visitor.
-function SeasonMenu({ mode, season, onChange }) {
+const PILL_SHADOW = 'shadow-[0_4px_14px_rgb(0_0_0/0.16)]';
+const darkPill = `h-12 shrink-0 rounded-full bg-[#28282a] text-[#c8c8c8] ${PILL_SHADOW}`;
+const toolBtn = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white';
+const card = 'pop-in absolute right-0 top-14 z-50 w-72 rounded-[1.75rem] bg-white p-2 text-[#2e2e2e] shadow-[0_20px_60px_rgb(0_0_0/0.45)]';
+const cardRow = 'flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-sm font-medium hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-black';
+
+// Close a dropdown on outside click / Escape
+function useDropdown() {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {
@@ -22,6 +33,96 @@ function SeasonMenu({ mode, season, onChange }) {
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('pointerdown', onDoc); document.removeEventListener('keydown', onKey); };
   }, [open]);
+  return { open, setOpen, box };
+}
+
+export const initials = (name = '') => {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return '?';
+  const last = words[words.length - 1][0];
+  return (words.length > 1 ? words[0][0] + last : last).toUpperCase();
+};
+
+// Active nav item (hash links such as /#section count only when that block is open)
+function useIsActive() {
+  const { pathname, hash } = useLocation();
+  return (to) => {
+    const [path, frag] = to.split('#');
+    if (frag) return pathname === path && hash === `#${frag}`;
+    if (path === '/') return pathname === '/';
+    return pathname === path || pathname.startsWith(`${path}/`);
+  };
+}
+
+// Pages that belong to a signed-in member
+function memberLinks(user) {
+  if (!user) return [];
+  return [
+    { to: '/ve-cua-toi', label: tx('Vé của tôi'), icon: 'ticket' },
+    { to: '/yeu-thich', label: tx('Quan tâm'), icon: 'heart' },
+    ...(user.role === 'admin' || user.role === 'staff' ? [{ to: '/soat-ve', label: tx('Soát vé'), icon: 'scan' }] : []),
+    ...(user.role === 'admin' ? [{ to: '/quan-tri', label: tx('Quản trị'), icon: 'shield' }] : []),
+  ];
+}
+
+function useSearch(onDone) {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [text, setText] = useState(params.get('q') || '');
+  useEffect(() => setText(params.get('q') || ''), [params]);
+  const submit = (e) => {
+    e.preventDefault();
+    navigate(text.trim() ? `/?q=${encodeURIComponent(text.trim())}` : '/');
+    onDone?.();
+  };
+  return { text, setText, submit };
+}
+
+function SearchField({ search, autoFocus = false }) {
+  return (
+    <form onSubmit={search.submit} role="search" className="relative">
+      <input aria-label={tx('Tìm nghệ sĩ, sự kiện, địa điểm')} value={search.text} onChange={(e) => search.setText(e.target.value)}
+        placeholder={tx('Tìm nghệ sĩ, sự kiện, địa điểm')} autoFocus={autoFocus}
+        className="h-12 w-full rounded-full bg-black/5 pl-5 pr-12 text-sm text-[#2e2e2e] outline-none placeholder:text-[#2e2e2e]/50 focus-visible:ring-2 focus-visible:ring-black/40" />
+      <button type="submit" aria-label={tx('Tìm kiếm')} className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#28282a] text-white">
+        <Icon name="search" className="h-4 w-4" />
+      </button>
+    </form>
+  );
+}
+
+// Search: an icon in the dark pill opening a white card with the field
+function SearchMenu() {
+  const { open, setOpen, box } = useDropdown();
+  const search = useSearch(() => setOpen(false));
+  return (
+    <div ref={box} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={tx('Tìm kiếm')} title={tx('Tìm kiếm')} className={toolBtn}>
+        <Icon name="search" className="h-5 w-5" />
+      </button>
+      {open && <div className={`${card} w-80 p-3`}><SearchField search={search} autoFocus /></div>}
+    </div>
+  );
+}
+
+function LangSwitch({ light = false }) {
+  const { lang, setLang } = useLang();
+  return (
+    <div role="group" aria-label={tx('Ngôn ngữ')} className={`flex h-9 shrink-0 items-center rounded-full p-0.5 ${light ? 'bg-black/5' : ''}`}>
+      {LANGS.map((l) => (
+        <button key={l.code} type="button" onClick={() => setLang(l.code)} aria-pressed={lang === l.code} title={l.label}
+          className={`h-full rounded-full px-2.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-current ${
+            lang === l.code ? (light ? 'bg-[#28282a] text-white' : 'bg-white text-black') : 'opacity-60 hover:opacity-100'}`}>
+          {l.short}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Seasonal effect picker (site admin only): automatic (by month), a fixed season, or off. Applies to every visitor.
+function SeasonMenu({ mode, season, onChange, className = toolBtn }) {
+  const { open, setOpen, box } = useDropdown();
   const now = SEASONS.find((s) => s.key === seasonOf());
   const current = SEASONS.find((s) => s.key === season);
   const options = [
@@ -29,22 +130,19 @@ function SeasonMenu({ mode, season, onChange }) {
     ...SEASONS.map((s) => ({ key: s.key, label: `${s.label}: ${s.effect.toLowerCase()}`, icon: s.icon })),
     { key: 'off', label: tx('Tắt hiệu ứng'), icon: 'off' },
   ];
-  const choose = (key) => { onChange(key); setOpen(false); };
   return (
     <div ref={box} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}
-        aria-label={tx('Hiệu ứng theo mùa cho toàn trang: {state}', { state: current ? current.effect : tx('đang tắt') })} title={tx('Hiệu ứng theo mùa cho toàn trang')} className={headerBtn}>
-        <Icon name={current ? current.icon : 'sparkle'} />
+        aria-label={tx('Hiệu ứng theo mùa cho toàn trang: {state}', { state: current ? current.effect : tx('đang tắt') })} title={tx('Hiệu ứng theo mùa cho toàn trang')} className={className}>
+        <Icon name={current ? current.icon : 'sparkle'} className="h-5 w-5" />
       </button>
       {open && (
-        <ul role="menu" aria-label={tx('Hiệu ứng theo mùa')}
-          className="absolute right-0 top-14 z-50 w-72 rounded-2xl border border-neutral-200 bg-white p-2 text-ink shadow-xl dark:border-night-line dark:bg-[#2c2c30] dark:text-white">
-          <li role="none" className="px-3 pb-2 pt-1 text-xs text-muted dark:text-muted-night">{tx('Áp dụng cho tất cả người xem trang')}</li>
+        <ul role="menu" aria-label={tx('Hiệu ứng theo mùa')} className={card}>
+          <li role="none" className="px-3 pb-2 pt-1 text-xs text-[#2e2e2e]/60">{tx('Áp dụng cho tất cả người xem trang')}</li>
           {options.map((o) => (
             <li key={o.key} role="none">
-              <button type="button" role="menuitemradio" aria-checked={mode === o.key} onClick={() => choose(o.key)}
-                className={`flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-brand ${
-                  mode === o.key ? 'bg-brand/15 font-semibold' : 'hover:bg-neutral-100 dark:hover:bg-night-surface'}`}>
+              <button type="button" role="menuitemradio" aria-checked={mode === o.key} onClick={() => { onChange(o.key); setOpen(false); }}
+                className={`${cardRow} ${mode === o.key ? 'bg-black/5 font-semibold' : ''}`}>
                 <Icon name={o.icon} className="h-5 w-5 shrink-0" />
                 <span className="flex-1">{o.label}</span>
                 {mode === o.key && <span aria-hidden="true">✓</span>}
@@ -57,41 +155,155 @@ function SeasonMenu({ mode, season, onChange }) {
   );
 }
 
-// seasonMode is only passed for the site admin; everyone else does not get the seasonal effect picker.
-export default function Header({ collapsed, onMenu, seasonMode, season, onSeason }) {
+// Account: dark "Log in" pill for guests; for members a dark round avatar opening their pages and log out
+function AccountMenu() {
+  const { user, ready, logout } = useAuth();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [text, setText] = useState(params.get('q') || '');
-  useEffect(() => setText(params.get('q') || ''), [params]);
-
-  const submit = (e) => {
-    e.preventDefault();
-    navigate(text.trim() ? `/?q=${encodeURIComponent(text.trim())}` : '/');
-  };
-
+  const { open, setOpen, box } = useDropdown();
+  if (!ready) return <span className="h-12 w-12" />;
+  if (!user) {
+    return (
+      <Link to="/dang-nhap" className={`${darkPill} inline-flex items-center px-6 text-[0.9375rem] font-medium transition hover:-translate-y-px hover:bg-[#323234] hover:text-white focus-visible:outline-2 focus-visible:outline-white`}>
+        {tx('Đăng nhập')}
+      </Link>
+    );
+  }
+  const go = (to) => { setOpen(false); navigate(to); };
   return (
-    <header className="sticky top-0 z-20 flex items-center gap-3 bg-brand px-4 py-3 text-ink shadow-[0_2px_22px_rgb(57_255_122/0.35)] md:px-9">
-      <button type="button" onClick={onMenu} aria-label={tx('Mở menu')} className={`${headerBtn} md:hidden`}>
-        <Icon name="menu" />
+    <div ref={box} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="true" aria-expanded={open}
+        aria-label={tx('Tài khoản: {name}', { name: user.full_name })} title={user.full_name}
+        className={`${darkPill} flex w-12 items-center justify-center text-sm font-semibold hover:bg-[#323234] hover:text-white focus-visible:outline-2 focus-visible:outline-white`}>
+        {initials(user.full_name)}
       </button>
-      {/* Mobile always shows the logo; desktop only when the sidebar is collapsed */}
-      <Link to="/" className={`shrink-0 text-[1.75rem] focus-visible:outline-2 focus-visible:outline-ink ${collapsed ? 'md:mr-4' : 'md:hidden'}`}
-        aria-label={tx('OTICKET, về trang chủ')}><Logo onBrand /></Link>
+      {open && (
+        <div role="menu" className={card}>
+          <div className="px-3 pb-2 pt-1">
+            <p className="truncate font-semibold">{user.full_name}</p>
+            <p className="truncate text-xs text-[#2e2e2e]/60">
+              {user.role === 'admin' ? tx('Quản trị viên') : user.role === 'staff' ? tx('Nhân viên soát vé') : user.email}
+            </p>
+          </div>
+          {memberLinks(user).map((l) => (
+            <button key={l.to} type="button" role="menuitem" onClick={() => go(l.to)} className={cardRow}>
+              <Icon name={l.icon} className="h-5 w-5 shrink-0" /> {l.label}
+            </button>
+          ))}
+          <button type="button" role="menuitem" className={`${cardRow} text-brand`}
+            onClick={async () => { setOpen(false); await logout(); navigate('/'); }}>
+            <Icon name="logout" className="h-5 w-5 shrink-0" /> {tx('Đăng xuất')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
-      <form onSubmit={submit} role="search" className="relative hidden max-w-xl flex-1 md:block">
-        <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-neutral-500" />
-        <input
-          aria-label={tx('Tìm nghệ sĩ, sự kiện, địa điểm')}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={tx('Tìm nghệ sĩ, sự kiện, địa điểm…')}
-          className="h-12 w-full rounded-full bg-white pl-13 pr-4 text-base text-ink outline-none placeholder:text-neutral-500 focus-visible:ring-2 focus-visible:ring-ink/40"
-        />
-      </form>
+// Phones / tablets: a round burger that turns into a cross, opening a white card over a blurred backdrop
+function MobileMenu({ dark, onToggleTheme, seasonMode, season, onSeason }) {
+  const [open, setOpen] = useState(false);
+  const { user, ready, logout } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const search = useSearch(() => setOpen(false));
+  const isActive = useIsActive();
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    const onResize = () => { if (window.innerWidth >= 1024) setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+      document.body.style.overflow = '';
+    };
+  }, [open]);
 
-      <div className="flex-1" />
+  const links = [...NAV_ITEMS, ...memberLinks(user)];
+  const bar = 'absolute left-[15px] h-[1.5px] w-[18px] transition duration-300';
+  return (
+    <>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-menu" aria-label={tx('Mở menu')}
+        className={`relative z-50 h-12 w-12 shrink-0 rounded-full transition lg:hidden focus-visible:outline-2 focus-visible:outline-white ${open ? 'bg-white' : 'bg-[#28282a]'}`}>
+        <span className={`${bar} top-[17px] ${open ? 'translate-y-[6.25px] rotate-45 bg-black' : 'bg-white'}`} />
+        <span className={`${bar} top-[23.25px] ${open ? 'opacity-0' : 'bg-white'}`} />
+        <span className={`${bar} top-[29.5px] ${open ? '-translate-y-[6.25px] -rotate-45 bg-black' : 'bg-white'}`} />
+      </button>
+      {open && (
+        <>
+          <div className="fade-in fixed inset-0 z-40 bg-black/60 backdrop-blur-md lg:hidden" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div id="mobile-menu" className="pop-in fixed inset-x-3.5 top-24 z-50 flex max-h-[calc(100dvh-7rem)] flex-col gap-3 overflow-y-auto rounded-[1.75rem] bg-white p-5 text-center text-[#2e2e2e] shadow-[0_20px_60px_rgb(0_0_0/0.45)] lg:hidden">
+            <nav aria-label={tx('Mục chính')} className="flex flex-col">
+              {links.map((l, i) => (
+                <Link key={l.to} to={l.to} onClick={() => setOpen(false)} style={{ '--d': `${0.06 * (i + 1)}s` }} aria-current={isActive(l.to) ? 'page' : undefined}
+                  className={`reveal block py-3.5 pb-5 text-[1.0625rem] font-medium ${isActive(l.to) ? 'dots-under' : 'opacity-55'}`}>
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+            <SearchField search={search} />
+            <div className="flex items-center justify-center gap-2">
+              <LangSwitch light />
+              <button type="button" onClick={onToggleTheme} aria-label={dark ? tx('Chuyển sang giao diện sáng') : tx('Chuyển sang giao diện tối')}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-black/5">
+                <Icon name={dark ? 'sun' : 'moon'} className="h-5 w-5" />
+              </button>
+              {seasonMode && <SeasonMenu mode={seasonMode} season={season} onChange={onSeason} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/5" />}
+            </div>
+            {ready && (user ? (
+              <button type="button" onClick={async () => { setOpen(false); await logout(); navigate('/'); }}
+                className="flex h-12 w-full items-center justify-center rounded-full bg-[#28282a] text-sm font-medium text-[#c8c8c8]">
+                {tx('Đăng xuất')}
+              </button>
+            ) : (
+              <Link to="/dang-nhap" onClick={() => setOpen(false)}
+                className="flex h-12 w-full items-center justify-center rounded-full bg-[#28282a] text-sm font-medium text-[#c8c8c8]">
+                {tx('Đăng nhập')}
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
 
-      {seasonMode && <SeasonMenu mode={seasonMode} season={season} onChange={onSeason} />}
+// Centered top bar: white round logo, white nav pill with a three-dot marker, dark pills for tools and account.
+// seasonMode is only passed for the site admin; everyone else does not get the seasonal effect picker.
+export default function Header({ dark, onToggleTheme, seasonMode, season, onSeason }) {
+  const isActive = useIsActive();
+  return (
+    <header className="slide-down relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pt-6 lg:justify-center lg:gap-4">
+      <Link to="/" aria-label={tx('OTICKET, về trang chủ')}
+        className={`relative z-50 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${PILL_SHADOW}`}>
+        <LogoMark className="h-8 w-8" />
+      </Link>
+
+      <nav aria-label={tx('Mục chính')} className={`hidden h-12 max-w-[36rem] flex-1 items-center justify-around rounded-full bg-white px-2 lg:flex ${PILL_SHADOW}`}>
+        {NAV_ITEMS.map((item) => (
+          <Link key={item.to} to={item.to} aria-current={isActive(item.to) ? 'page' : undefined}
+            className={`whitespace-nowrap px-2.5 py-1.5 text-[0.9375rem] font-medium tracking-[-0.01em] text-[#2e2e2e] transition-opacity focus-visible:outline-2 focus-visible:outline-black ${
+              isActive(item.to) ? 'dots-under' : 'opacity-50 hover:opacity-75'}`}>
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+
+      <div className={`${darkPill} hidden items-center gap-0.5 px-1 lg:flex`}>
+        <SearchMenu />
+        <LangSwitch />
+        <button type="button" onClick={onToggleTheme} title={dark ? tx('Giao diện sáng') : tx('Giao diện tối')}
+          aria-label={dark ? tx('Chuyển sang giao diện sáng') : tx('Chuyển sang giao diện tối')} className={toolBtn}>
+          <Icon name={dark ? 'sun' : 'moon'} className="h-5 w-5" />
+        </button>
+        {seasonMode && <SeasonMenu mode={seasonMode} season={season} onChange={onSeason} />}
+      </div>
+      <div className="hidden lg:block"><AccountMenu /></div>
+
+      <MobileMenu dark={dark} onToggleTheme={onToggleTheme} seasonMode={seasonMode} season={season} onSeason={onSeason} />
     </header>
   );
 }

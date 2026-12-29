@@ -72,7 +72,7 @@ export function stageShapes(venue) {
   const sx = s.x || 0;
   const rects = [{ kind: 'stage', x: sx - s.width / 2, y: -s.depth, w: s.width, h: s.depth, label: 'SÂN KHẤU' }];
   for (const r of venue.runways || []) rects.push({ kind: 'stage', x: r.x - r.width / 2, y: r.y0, w: r.width, h: r.y1 - r.y0 });
-  const diamonds = (venue.platforms || []).map((p) => ({ x: p.x, y: p.y, r: p.size / 2 }));
+  const diamonds = (venue.platforms || []).map((p) => ({ x: p.x, y: p.y, r: p.size / 2, shape: p.shape }));
   const features = (venue.features || []).map((f) => ({ x: f.x - f.w / 2, y: f.y - f.d / 2, w: f.w, h: f.d, label: f.label }));
   return { rects, diamonds, features };
 }

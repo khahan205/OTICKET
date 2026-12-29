@@ -11,7 +11,7 @@ function PinField({ label, value, onChange, autoFocus }) {
       {label}
       <input type="password" inputMode="numeric" autoComplete="off" maxLength={6} autoFocus={autoFocus}
         value={value} onChange={(e) => onChange(onlyDigits(e.target.value))} placeholder={tx('6 chữ số')}
-        className={`${fieldClass} text-center text-2xl tracking-[0.5em] text-ink dark:text-neutral-100`} />
+        className={`${fieldClass} text-center text-2xl tracking-[0.5em] text-ink dark:text-ice`} />
     </label>
   );
 }
@@ -58,7 +58,7 @@ export default function PinDialog({ title, subtitle, hasPin, onPinCreated, onUnl
 
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby="pin-title"
-      className="m-auto w-[min(30rem,92vw)] rounded-3xl border border-neutral-200 bg-white p-0 text-ink backdrop:bg-black/70 dark:border-night-line dark:bg-night-surface dark:text-neutral-100">
+      className="m-auto w-[min(30rem,92vw)] rounded-3xl border border-neutral-200 bg-white p-0 text-ink backdrop:bg-black/70 dark:border-night-line dark:bg-night-surface dark:text-ice">
       <form onSubmit={submit} className="flex flex-col gap-4 p-7">
         <div>
           <h2 id="pin-title" className="text-2xl font-bold">{title}</h2>
@@ -74,7 +74,7 @@ export default function PinDialog({ title, subtitle, hasPin, onPinCreated, onUnl
           <label className="flex flex-col gap-2 text-sm text-muted dark:text-muted-night">
             {tx('Mật khẩu tài khoản')}
             <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}
-              className={`${fieldClass} text-ink dark:text-neutral-100`} />
+              className={`${fieldClass} text-ink dark:text-ice`} />
           </label>
         )}
         <PinField label={step === 'enter' ? tx('Mã PIN') : tx('Mã PIN mới')} value={pin} onChange={setPin} autoFocus />

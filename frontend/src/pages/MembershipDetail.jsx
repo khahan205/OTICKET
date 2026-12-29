@@ -5,12 +5,16 @@ import { useAuth } from '../auth.jsx';
 import EventCard from '../components/EventCard.jsx';
 import Icon from '../components/Icon.jsx';
 import { PlanCover } from '../components/MembershipCard.jsx';
-import { btnOutline, btnPrimary } from '../components/ui.js';
+import { btnOutline } from '../components/ui.js';
 import { formatDate, formatPrice } from '../format.js';
 import { MyCard } from './Memberships.jsx';
 import { tx, tmap } from '../i18n.jsx';
+import { VinylLoader } from '../components/Concert.jsx';
+import { SectionHeader } from '../components/Display.jsx';
 
-const panel = 'rounded-2xl border border-neutral-200 bg-white/80 p-6 dark:border-night-line dark:bg-night-surface/80';
+const panel = 'rounded-2xl border border-neutral-200 bg-white p-6 dark:border-night-line dark:bg-night-surface';
+// Same pill as the "Join now" button on the card list: dark in light mode, glowing white in dark mode
+const joinBtn = 'flex h-12 items-center justify-center rounded-full bg-[#28282a] px-6 text-[0.9375rem] font-semibold text-white transition hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:bg-white dark:text-black dark:shadow-[0_0_18px_rgb(255_255_255/0.25)] dark:hover:bg-white';
 const METHODS = tmap([
   { code: 'card', label: 'Thẻ ngân hàng' },
   { code: 'ewallet', label: 'Ví điện tử' },
@@ -47,18 +51,18 @@ export default function MembershipDetail() {
   };
 
   if (error) return <p role="alert" className="text-base">{error}. <Link to="/the-thanh-vien" className="underline">{tx('Xem các thẻ khác')}</Link></p>;
-  if (!plan) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải…')}</p>;
+  if (!plan) return <VinylLoader label={tx('Đang tải…')} />;
   const active = plan.mine?.active;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="sec-counter flex flex-col gap-8">
       <Link to="/the-thanh-vien" className="flex items-center gap-1 self-start text-sm font-semibold underline"><Icon name="left" className="h-5 w-5" /> {tx('Thẻ thành viên')}</Link>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex flex-col gap-6">
           <PlanCover plan={plan} className="aspect-[16/7] w-full rounded-3xl" />
           <div>
-            <h1 className="text-3xl font-extrabold" style={{ color: plan.color }}>{plan.name}</h1>
-            <p className="mt-1 text-base text-muted dark:text-muted-night">
+            <h1 className="font-dot text-5xl leading-[0.95] md:text-7xl">{plan.name}</h1>
+            <p className="mt-3 text-base text-muted dark:text-muted-night">
               {plan.owner_name}{plan.member_count > 0 && tx(' · {member_count} thành viên', { member_count: plan.member_count })}
             </p>
             {plan.description && <p className="mt-4 text-base leading-7">{plan.description}</p>}
@@ -84,7 +88,7 @@ export default function MembershipDetail() {
           <section aria-labelledby="tham-gia" className={panel}>
             <h2 id="tham-gia" className="text-xl font-bold">{plan.mine ? tx('Gia hạn thẻ') : 'Tham gia'}</h2>
             <p className="mt-2 flex items-end justify-between">
-              <span className="text-2xl font-extrabold text-[#007A33] dark:text-brand-soft">{formatPrice(plan.price)}</span>
+              <span className="text-2xl font-extrabold text-[#B00818] dark:text-brand-soft">{formatPrice(plan.price)}</span>
               <span className="font-semibold">{plan.duration_months} {tx('tháng')}</span>
             </p>
             {active && <p className="mt-2 text-sm text-muted dark:text-muted-night">{tx('Gia hạn thêm')} {plan.duration_months} {tx('tháng tính từ ngày hết hạn hiện tại.')}</p>}
@@ -94,12 +98,12 @@ export default function MembershipDetail() {
                   {METHODS.map((m) => (
                     <button key={m.code} type="button" aria-pressed={method === m.code} onClick={() => setMethod(m.code)}
                       className={`h-14 rounded-xl border-2 px-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-brand ${
-                        method === m.code ? 'border-brand bg-brand/10' : 'border-neutral-300 dark:border-night-line'}`}>{m.label}</button>
+                        method === m.code ? 'border-current bg-current/5' : 'border-neutral-300 dark:border-night-line'}`}>{m.label}</button>
                   ))}
                 </div>
                 <p className="mt-3 text-xs text-muted dark:text-muted-night">{tx('Thanh toán mô phỏng, không trừ tiền thật.')}</p>
                 {msg.text && <p role={msg.kind === 'err' ? 'alert' : 'status'} className={`mt-3 rounded-xl border px-4 py-3 text-sm ${msg.kind === 'err' ? 'border-brand' : 'border-green-500'}`}>{msg.text}</p>}
-                <button type="button" onClick={() => join('success')} disabled={!!busy} className={`${btnPrimary} mt-4 w-full disabled:opacity-50`}>
+                <button type="button" onClick={() => join('success')} disabled={!!busy} className={`${joinBtn} mt-4 w-full disabled:opacity-50`}>
                   {busy === 'success' ? tx('Đang xử lý…') : user ? `${plan.mine ? tx('Gia hạn') : tx('Tham gia ngay')} · ${formatPrice(plan.price)}` : tx('Đăng nhập để tham gia')}
                 </button>
                 {user && (
@@ -116,8 +120,8 @@ export default function MembershipDetail() {
       </div>
 
       {plan.events.length > 0 && (
-        <section aria-labelledby="su-kien-the">
-          <h2 id="su-kien-the" className="mb-4 text-xl font-bold">{tx('Sự kiện')} {plan.presale_hours > 0 ? tx('thành viên được mua vé sớm') : tx('liên quan')}</h2>
+        <section aria-labelledby="su-kien-the" className="mt-16">
+          <SectionHeader id="su-kien-the" kicker={plan.owner_name} title={tx('Sự kiện')} thin={plan.presale_hours > 0 ? tx('Được mua vé sớm') : tx('Liên quan')} />
           <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
             {plan.events.map((e) => <EventCard key={e.id} event={e} compact wide />)}
           </div>

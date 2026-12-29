@@ -4,16 +4,17 @@ import { api, del, post, put } from '../api.js';
 import { ConfirmDelete, Field, Notice, area, input, panel } from '../components/adminUi.jsx';
 import Icon from '../components/Icon.jsx';
 import { btnOutline, btnPrimary } from '../components/ui.js';
+import { download } from '../lib/jx.js';
 import { formatDateTime, formatPrice } from '../format.js';
 
 // ADMIN: EVENTS (info, shows, ticket tiers, zones) and CHECK-IN STAFF
 
 export const STATUS_LABEL = { draft: 'Nháp', on_sale: 'Đang bán', sold_out: 'Hết vé', ended: 'Đã kết thúc', cancelled: 'Đã hủy' };
 const STATUS_CLS = {
-  draft: 'bg-neutral-200 text-ink dark:bg-night-line dark:text-white',
-  on_sale: 'bg-brand text-ink',
+  draft: 'bg-neutral-200 text-ink dark:bg-night-line dark:text-ice',
+  on_sale: 'bg-brand text-white',
   sold_out: 'bg-amber-300 text-ink',
-  ended: 'bg-neutral-300 text-ink dark:bg-neutral-600 dark:text-white',
+  ended: 'bg-neutral-300 text-ink dark:bg-neutral-600 dark:text-ice',
   cancelled: 'bg-red-500 text-white',
 };
 const ASSIGN_LABEL = { pick: 'Khách tự chọn ghế', random: 'Bốc ngẫu nhiên', payment_order: 'Theo thứ tự thanh toán' };
@@ -88,11 +89,11 @@ function InfoFields({ f, set, opt }) {
           onChange={(e) => set({ resale_max_price_pct: e.target.value })} />
       </Field>
       <label className="flex items-center gap-3 text-sm font-semibold">
-        <input type="checkbox" className="h-5 w-5 accent-[#00C853]" checked={f.allow_resale} onChange={(e) => set({ allow_resale: e.target.checked })} />
+        <input type="checkbox" className="h-5 w-5 accent-brand" checked={f.allow_resale} onChange={(e) => set({ allow_resale: e.target.checked })} />
         Cho phép khách bán lại vé
       </label>
       <label className="flex items-center gap-3 text-sm font-semibold">
-        <input type="checkbox" className="h-5 w-5 accent-[#00C853]" checked={f.is_featured} onChange={(e) => set({ is_featured: e.target.checked })} />
+        <input type="checkbox" className="h-5 w-5 accent-brand" checked={f.is_featured} onChange={(e) => set({ is_featured: e.target.checked })} />
         Nổi bật trên trang chủ
       </label>
     </>
@@ -161,7 +162,7 @@ function CreateEvent({ opt, onCreated, onCancel }) {
         <h3 className="text-lg font-bold">2. Sơ đồ chỗ ngồi</h3>
         <div className="flex flex-col gap-3 text-sm">
           <label className="flex items-start gap-3">
-            <input type="radio" name="layout" className="mt-1 h-5 w-5 accent-[#00C853]" checked={mode === 'template'} onChange={() => setMode('template')} />
+            <input type="radio" name="layout" className="mt-1 h-5 w-5 accent-brand" checked={mode === 'template'} onChange={() => setMode('template')} />
             <span><b>Chép từ một suất diễn có sẵn</b> (khuyên dùng): giữ nguyên tên khu, hạng vé, giá, cách xếp ghế, sân khấu. Sau đó bạn sửa giá ở bước sau.</span>
           </label>
           {mode === 'template' && (
@@ -172,7 +173,7 @@ function CreateEvent({ opt, onCreated, onCancel }) {
             </select>
           )}
           <label className="flex items-start gap-3">
-            <input type="radio" name="layout" className="mt-1 h-5 w-5 accent-[#00C853]" checked={mode === 'venue'} onChange={() => setMode('venue')} />
+            <input type="radio" name="layout" className="mt-1 h-5 w-5 accent-brand" checked={mode === 'venue'} onChange={() => setMode('venue')} />
             <span><b>Dùng toàn bộ sơ đồ của một địa điểm</b>: mỗi khu thành một hạng vé giá 500.000đ, khách tự chọn ghế. Sửa lại tên, giá, gộp khu ở bước sau.</span>
           </label>
           {mode === 'venue' && (
@@ -448,6 +449,18 @@ export function EventAdmin() {
   const [view, setView] = useState({ kind: 'list' }); // list | create | edit
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
+  const [report, setReport] = useState({ busy: '', msg: '' });
+
+  // Sales reports come from the Java service (java/oticket-service)
+  const getReport = async (r, ext) => {
+    setReport({ busy: `${r.id}.${ext}`, msg: '' });
+    try {
+      await download(`/reports/events/${r.id}.${ext}`, { filename: `bao-cao-${r.slug || r.id}.${ext}` });
+      setReport({ busy: '', msg: '' });
+    } catch (e) {
+      setReport({ busy: '', msg: `Không tải được báo cáo: ${e.message}` });
+    }
+  };
 
   const reload = useCallback(() => api('/admin/events').then(setRows).catch((e) => setError(e.message)), []);
   useEffect(() => {
@@ -469,10 +482,11 @@ export function EventAdmin() {
         <input className={`${input} h-11 max-w-xs`} placeholder="Tìm theo tên…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm sự kiện" />
         <button type="button" onClick={() => setView({ kind: 'create' })} className={`${small} ml-auto`}>+ Tạo sự kiện</button>
       </div>
+      {report.msg && <p role="alert" className="mb-3 text-sm font-semibold text-red-600 dark:text-red-400">{report.msg}</p>}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[48rem] text-left text-sm">
           <thead className="text-muted dark:text-muted-night">
-            <tr><th className="p-2">Sự kiện</th><th className="p-2">Trạng thái</th><th className="p-2">Thời gian</th><th className="p-2">Suất</th><th className="p-2">Đã bán</th><th className="p-2" /></tr>
+            <tr><th className="p-2">Sự kiện</th><th className="p-2">Trạng thái</th><th className="p-2">Thời gian</th><th className="p-2">Suất</th><th className="p-2">Đã bán</th><th className="p-2">Báo cáo</th><th className="p-2" /></tr>
           </thead>
           <tbody>
             {list.map((r) => (
@@ -485,6 +499,15 @@ export function EventAdmin() {
                 <td className="whitespace-nowrap p-2">{formatDateTime(r.starts_at)}</td>
                 <td className="p-2">{r.show_count || 1}</td>
                 <td className="whitespace-nowrap p-2">{r.seats_total ? `${r.seats_sold.toLocaleString('vi-VN')}/${r.seats_total.toLocaleString('vi-VN')}` : '—'}</td>
+                <td className="whitespace-nowrap p-2">
+                  {['xlsx', 'pdf'].map((ext) => (
+                    <button key={ext} type="button" onClick={() => getReport(r, ext)} disabled={!!report.busy}
+                      aria-label={`Tải báo cáo ${ext === 'xlsx' ? 'Excel' : 'PDF'} của ${r.title}`}
+                      className="mr-3 font-semibold underline disabled:opacity-50">
+                      {report.busy === `${r.id}.${ext}` ? 'Đang tạo…' : ext === 'xlsx' ? 'Excel' : 'PDF'}
+                    </button>
+                  ))}
+                </td>
                 <td className="p-2"><button type="button" onClick={() => setView({ kind: 'edit', id: r.id })} className="font-semibold underline">Quản lý</button></td>
               </tr>
             ))}

@@ -1,0 +1,970 @@
+{
+ "_huong_dan": [
+  "Sơ đồ Giữa Một Vạn Tour (Mở Rộng), đo trên ảnh so-do.jpg (1600x2000 px).",
+  "image.origin = giữa mép trước sân khấu lâu đài; scale = 0.04 m/px. Khu bên phải là ảnh đối xứng của khu bên trái qua x = 800.",
+  "stage.set = \"castle\": dựng sân khấu 3D dạng lâu đài theo ảnh san-khau.jpg.",
+  "Nạp vào database: cd backend && npm run import-layout -- ../database/layouts/giua-mot-van-tour-mo-rong.json",
+  "image.backdrop = true: trang chọn ghế dùng chính ảnh này làm nền sơ đồ (các đa giác phải được đo trên ảnh)."
+ ],
+ "image": {
+  "file": "/images/events/giua-mot-van-tour-mo-rong/so-do.jpg",
+  "scale": 0.04,
+  "origin": [
+   800,
+   820
+  ],
+  "backdrop": true
+ },
+ "organizer": {
+  "slug": "hang-dia-thoi-dai",
+  "name": "Hãng đĩa Thời Đại",
+  "verified": true,
+  "description": "Hãng đĩa đồng tổ chức Giữa Một Vạn Tour cùng Experiences by Encore, Black Swan Label và +84 Vietnam Newwave."
+ },
+ "venue": {
+  "name": "Nhà thi đấu Phú Thọ",
+  "venue_type": "arena",
+  "city": "TP. Hồ Chí Minh",
+  "address_line": "1 Lữ Gia, Phường Phú Thọ, TP. Hồ Chí Minh",
+  "description": "Phú Thọ Indoor Stadium: nhà thi đấu trong nhà, khu đứng ở sàn giữa, khán đài ghế ngồi ở hai bên và phía sau."
+ },
+ "stage": {
+  "rect": [
+   410,
+   600,
+   1190,
+   820
+  ],
+  "height": 1.6,
+  "set": "castle",
+  "platforms": [
+   {
+    "center": [
+     798,
+     1085
+    ],
+    "size": 76,
+    "shape": "round"
+   }
+  ],
+  "features": [
+   {
+    "label": "FOH",
+    "rect": [
+     630,
+     1415,
+     965,
+     1500
+    ],
+    "height": 1.4
+   }
+  ],
+  "screen": {
+   "width": 12,
+   "height": 9
+  },
+  "lighting": "arena"
+ },
+ "event": {
+  "slug": "giua-mot-van-tour-mo-rong",
+  "title": "PHÙNG KHÁNH LINH – GIỮA MỘT VẠN TOUR (MỞ RỘNG)",
+  "category": "indie",
+  "description": "PHÙNG KHÁNH LINH – GIỮA MỘT VẠN TOUR (MỞ RỘNG) tại Nhà thi đấu Phú Thọ (Phú Thọ Indoor Stadium), 1 Lữ Gia, P. Phú Thọ, TP. HCM.\n\nSân khấu chính là một tòa lâu đài (CASTLE) với rèm nhung tím ở giữa, hai bên có màn hình LIVE LED và một sân khấu phụ hình tròn giữa khán giả. \"The castle has been expecting you.\"\n\nKhu đứng: BLACK DUCK (sát sân khấu), THE LAKE, BALLERINA. Các khu còn lại là ghế ngồi trên khán đài hai bên và phía sau: BLACK SWAN, SWAN, THE SKY, SWORD, FEATHER, MOONLIGHT. Khu ANTI (T_T) sát hai bên sân khấu có tầm nhìn hạn chế (Restricted View).\n\nBLACK SWAN là hạng cao nhất (Super Sponsor) với số ghế rất ít, chỉ khoảng 20–30 ghế mỗi khu.\n\nLưu ý: đây là dữ liệu demo của OTICKET. Ngày diễn gốc là 17/10/2026, được dời sang 17/10/2027 để thử các chức năng mua vé.",
+  "intro_images": [
+   "/images/events/giua-mot-van-tour-mo-rong/poster.jpg",
+   "/images/events/giua-mot-van-tour-mo-rong/san-khau.jpg",
+   "/images/events/giua-mot-van-tour-mo-rong/so-do.jpg",
+   "/images/events/giua-mot-van-tour-mo-rong/quyen-loi.jpg"
+  ],
+  "poster_url": "/images/events/giua-mot-van-tour-mo-rong/poster.jpg",
+  "accent_color": "#7C5CD6",
+  "sale_starts_at": "2026-12-20 10:00:00",
+  "status": "on_sale",
+  "max_tickets_per_order": 4,
+  "allow_resale": true,
+  "resale_max_price_pct": 100,
+  "is_featured": true,
+  "artists": [
+   {
+    "name": "Phùng Khánh Linh",
+    "slug": "phung-khanh-linh",
+    "genre": "Indie Pop",
+    "bio": "Ca sĩ, nhạc sĩ Indie Pop. Giữa Một Vạn Tour là chuỗi concert của album \"Giữa Một Vạn Người\"."
+   }
+  ],
+  "shows": [
+   {
+    "slug": "giua-mot-van-tour-mo-rong",
+    "starts_at": "2027-10-17 19:30:00",
+    "ends_at": "2027-10-17 22:30:00",
+    "doors_open_at": "2027-10-17 17:30:00"
+   }
+  ]
+ },
+ "tiers": [
+  {
+   "name": "BLACK SWAN",
+   "price": 12000000,
+   "color": "#7A1018",
+   "description": "Super Sponsor, ghế ngồi. Special Gift Box (Limited Tour Edition: photobook, album CD, instrumental CD, merch đặc biệt), Polaroid có chữ ký, Poster, Photo 1:1, Enamel Pin (full), Sendoff, Sticker, Twilly, Soundcheck, Postcard có chữ ký, Photocard (full), vé cứng, lanyard, thẻ PVC, vòng tay LED"
+  },
+  {
+   "name": "BLACK DUCK",
+   "price": 8600000,
+   "color": "#C7C7CE",
+   "description": "Sponsor, khu đứng sát sân khấu. Special Gift Box, Polaroid, Poster, Photo 1:10, Enamel Pin (full), Sendoff, Sticker, Twilly, Soundcheck, Postcard có chữ ký, Photocard (random 8/9), Vé cứng, dây đeo (lanyard), thẻ PVC, vòng tay LED"
+  },
+  {
+   "name": "SWAN",
+   "price": 3000000,
+   "color": "#D8D1C3",
+   "description": "Ghế ngồi. Photo 1:20, Enamel Pin (full), Sendoff, Sticker, Twilly, Soundcheck, Postcard, Photocard (random 7/9), Vé cứng, dây đeo (lanyard), thẻ PVC, vòng tay LED"
+  },
+  {
+   "name": "THE SKY",
+   "price": 2800000,
+   "color": "#3D5AA8",
+   "description": "Ghế ngồi. Enamel Pin (random 2/3), Sendoff, Sticker, Twilly, Soundcheck, Postcard, Photocard (random 6/9), Vé cứng, dây đeo (lanyard), thẻ PVC, vòng tay LED"
+  },
+  {
+   "name": "THE LAKE",
+   "price": 2500000,
+   "color": "#B13BD8",
+   "description": "Khu đứng. Enamel Pin (random 1/3), Sendoff, Sticker, Twilly, Soundcheck, Postcard, Photocard (random 5/9), Vé cứng, dây đeo (lanyard), thẻ PVC, vòng tay LED"
+  },
+  {
+   "name": "SWORD",
+   "price": 2200000,
+   "color": "#6A4BB0",
+   "description": "Ghế ngồi. Sendoff, Sticker, Twilly, Soundcheck (random 20), Postcard, Photocard (random 4/9), Vé cứng, dây đeo (lanyard), thẻ PVC, vòng tay LED"
+  },
+  {
+   "name": "BALLERINA",
+   "price": 1600000,
+   "color": "#E69BC9",
+   "description": "Khu đứng. Twilly, Soundcheck (random 10), Postcard, Photocard (random 3/9), Vé cứng, dây đeo (lanyard), thẻ PVC, vòng tay LED"
+  },
+  {
+   "name": "FEATHER",
+   "price": 1200000,
+   "color": "#3F9E8E",
+   "description": "Ghế ngồi. Soundcheck (random 5), Postcard, Photocard (random 2/9), Vé cứng, dây đeo (lanyard), thẻ PVC, vòng tay LED"
+  },
+  {
+   "name": "MOONLIGHT",
+   "price": 1000000,
+   "color": "#B57B2C",
+   "description": "Ghế ngồi. Soundcheck (random 1), Postcard, Photocard (random 1/9), Vé cứng, dây đeo (lanyard), thẻ PVC, vòng tay LED"
+  },
+  {
+   "name": "ANTI (T_T)",
+   "price": 700000,
+   "color": "#2B2B30",
+   "description": "Tầm nhìn hạn chế (Restricted View): ghế sát hai bên sân khấu, một phần sân khấu bị màn LED che khuất. Vé cứng, dây đeo (lanyard), thẻ PVC, vòng tay LED"
+  }
+ ],
+ "sections": [
+  {
+   "code": "DUCK",
+   "name": "BLACK DUCK",
+   "kind": "standing",
+   "tier": "BLACK DUCK",
+   "polygon": [
+    [
+     698,
+     875
+    ],
+    [
+     900,
+     875
+    ],
+    [
+     900,
+     1025
+    ],
+    [
+     698,
+     1025
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ]
+  },
+  {
+   "code": "LAKE-L",
+   "name": "THE LAKE – Trái",
+   "kind": "standing",
+   "tier": "THE LAKE",
+   "polygon": [
+    [
+     420,
+     890
+    ],
+    [
+     655,
+     890
+    ],
+    [
+     655,
+     1040
+    ],
+    [
+     722,
+     1040
+    ],
+    [
+     722,
+     1120
+    ],
+    [
+     420,
+     1120
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ]
+  },
+  {
+   "code": "LAKE-R",
+   "name": "THE LAKE – Phải",
+   "kind": "standing",
+   "tier": "THE LAKE",
+   "polygon": [
+    [
+     1180,
+     890
+    ],
+    [
+     945,
+     890
+    ],
+    [
+     945,
+     1040
+    ],
+    [
+     878,
+     1040
+    ],
+    [
+     878,
+     1120
+    ],
+    [
+     1180,
+     1120
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ]
+  },
+  {
+   "code": "BAL-L",
+   "name": "BALLERINA – Trái",
+   "kind": "standing",
+   "tier": "BALLERINA",
+   "polygon": [
+    [
+     425,
+     1165
+    ],
+    [
+     773,
+     1165
+    ],
+    [
+     773,
+     1385
+    ],
+    [
+     470,
+     1385
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ]
+  },
+  {
+   "code": "BAL-R",
+   "name": "BALLERINA – Phải",
+   "kind": "standing",
+   "tier": "BALLERINA",
+   "polygon": [
+    [
+     1175,
+     1165
+    ],
+    [
+     827,
+     1165
+    ],
+    [
+     827,
+     1385
+    ],
+    [
+     1130,
+     1385
+    ]
+   ],
+   "spacing": [
+    0.8,
+    0.8
+   ]
+  },
+  {
+   "code": "ANTI-L1",
+   "name": "ANTI (T_T) – Trái 1",
+   "kind": "seated",
+   "tier": "ANTI (T_T)",
+   "polygon": [
+    [
+     272,
+     830
+    ],
+    [
+     333,
+     830
+    ],
+    [
+     333,
+     935
+    ],
+    [
+     272,
+     935
+    ]
+   ],
+   "facing": [
+    1,
+    0
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 1.0,
+   "rise": 0.45
+  },
+  {
+   "code": "ANTI-L2",
+   "name": "ANTI (T_T) – Trái 2",
+   "kind": "seated",
+   "tier": "ANTI (T_T)",
+   "polygon": [
+    [
+     197,
+     830
+    ],
+    [
+     258,
+     830
+    ],
+    [
+     258,
+     930
+    ],
+    [
+     197,
+     930
+    ]
+   ],
+   "facing": [
+    1,
+    0
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 2.6,
+   "rise": 0.45
+  },
+  {
+   "code": "BSW-L",
+   "name": "BLACK SWAN – Trái",
+   "kind": "seated",
+   "tier": "BLACK SWAN",
+   "polygon": [
+    [
+     272,
+     960
+    ],
+    [
+     333,
+     960
+    ],
+    [
+     333,
+     1052
+    ],
+    [
+     272,
+     1052
+    ]
+   ],
+   "facing": [
+    1,
+    0
+   ],
+   "spacing": [
+    0.5,
+    0.8
+   ],
+   "base": 1.0,
+   "rise": 0.45
+  },
+  {
+   "code": "SWAN-L",
+   "name": "SWAN – Trái",
+   "kind": "seated",
+   "tier": "SWAN",
+   "polygon": [
+    [
+     272,
+     1056
+    ],
+    [
+     333,
+     1056
+    ],
+    [
+     333,
+     1160
+    ],
+    [
+     272,
+     1160
+    ]
+   ],
+   "facing": [
+    1,
+    0
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 1.0,
+   "rise": 0.45
+  },
+  {
+   "code": "MOON-L",
+   "name": "MOONLIGHT – Trái",
+   "kind": "seated",
+   "tier": "MOONLIGHT",
+   "polygon": [
+    [
+     197,
+     935
+    ],
+    [
+     258,
+     935
+    ],
+    [
+     258,
+     1160
+    ],
+    [
+     197,
+     1160
+    ]
+   ],
+   "facing": [
+    1,
+    0
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 2.6,
+   "rise": 0.45
+  },
+  {
+   "code": "SWO-L",
+   "name": "SWORD – Trái",
+   "kind": "seated",
+   "tier": "SWORD",
+   "polygon": [
+    [
+     285,
+     1185
+    ],
+    [
+     343,
+     1185
+    ],
+    [
+     380,
+     1440
+    ],
+    [
+     325,
+     1455
+    ]
+   ],
+   "facing": [
+    0.98,
+    -0.17
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 1.0,
+   "rise": 0.45
+  },
+  {
+   "code": "FEA-L",
+   "name": "FEATHER – Trái",
+   "kind": "seated",
+   "tier": "FEATHER",
+   "polygon": [
+    [
+     208,
+     1178
+    ],
+    [
+     266,
+     1178
+    ],
+    [
+     328,
+     1500
+    ],
+    [
+     272,
+     1512
+    ]
+   ],
+   "facing": [
+    0.98,
+    -0.18
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 2.6,
+   "rise": 0.45
+  },
+  {
+   "code": "ANTI-R1",
+   "name": "ANTI (T_T) – Phải 1",
+   "kind": "seated",
+   "tier": "ANTI (T_T)",
+   "polygon": [
+    [
+     1328,
+     830
+    ],
+    [
+     1267,
+     830
+    ],
+    [
+     1267,
+     935
+    ],
+    [
+     1328,
+     935
+    ]
+   ],
+   "facing": [
+    -1,
+    0
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 1.0,
+   "rise": 0.45
+  },
+  {
+   "code": "ANTI-R2",
+   "name": "ANTI (T_T) – Phải 2",
+   "kind": "seated",
+   "tier": "ANTI (T_T)",
+   "polygon": [
+    [
+     1403,
+     830
+    ],
+    [
+     1342,
+     830
+    ],
+    [
+     1342,
+     930
+    ],
+    [
+     1403,
+     930
+    ]
+   ],
+   "facing": [
+    -1,
+    0
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 2.6,
+   "rise": 0.45
+  },
+  {
+   "code": "SWO-R1",
+   "name": "SWORD – Phải 1",
+   "kind": "seated",
+   "tier": "SWORD",
+   "polygon": [
+    [
+     1328,
+     960
+    ],
+    [
+     1267,
+     960
+    ],
+    [
+     1267,
+     1165
+    ],
+    [
+     1328,
+     1165
+    ]
+   ],
+   "facing": [
+    -1,
+    0
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 1.0,
+   "rise": 0.45
+  },
+  {
+   "code": "MOON-R",
+   "name": "MOONLIGHT – Phải",
+   "kind": "seated",
+   "tier": "MOONLIGHT",
+   "polygon": [
+    [
+     1403,
+     935
+    ],
+    [
+     1342,
+     935
+    ],
+    [
+     1342,
+     1160
+    ],
+    [
+     1403,
+     1160
+    ]
+   ],
+   "facing": [
+    -1,
+    0
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 2.6,
+   "rise": 0.45
+  },
+  {
+   "code": "SWO-R2",
+   "name": "SWORD – Phải 2",
+   "kind": "seated",
+   "tier": "SWORD",
+   "polygon": [
+    [
+     1315,
+     1185
+    ],
+    [
+     1257,
+     1185
+    ],
+    [
+     1220,
+     1440
+    ],
+    [
+     1275,
+     1455
+    ]
+   ],
+   "facing": [
+    -0.98,
+    -0.17
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 1.0,
+   "rise": 0.45
+  },
+  {
+   "code": "FEA-R",
+   "name": "FEATHER – Phải",
+   "kind": "seated",
+   "tier": "FEATHER",
+   "polygon": [
+    [
+     1392,
+     1178
+    ],
+    [
+     1334,
+     1178
+    ],
+    [
+     1272,
+     1500
+    ],
+    [
+     1328,
+     1512
+    ]
+   ],
+   "facing": [
+    -0.98,
+    -0.18
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 2.6,
+   "rise": 0.45
+  },
+  {
+   "code": "SWAN-BL",
+   "name": "SWAN – Sau trái",
+   "kind": "seated",
+   "tier": "SWAN",
+   "polygon": [
+    [
+     405,
+     1495
+    ],
+    [
+     580,
+     1525
+    ],
+    [
+     570,
+     1575
+    ],
+    [
+     395,
+     1545
+    ]
+   ],
+   "facing": [
+    0.17,
+    -0.99
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 2.6,
+   "rise": 0.45
+  },
+  {
+   "code": "BSW-B",
+   "name": "BLACK SWAN – Sau",
+   "kind": "seated",
+   "tier": "BLACK SWAN",
+   "polygon": [
+    [
+     662,
+     1525
+    ],
+    [
+     945,
+     1525
+    ],
+    [
+     945,
+     1580
+    ],
+    [
+     662,
+     1580
+    ]
+   ],
+   "facing": [
+    0,
+    -1
+   ],
+   "spacing": [
+    0.85,
+    0.9
+   ],
+   "base": 2.6,
+   "rise": 0.45
+  },
+  {
+   "code": "SWAN-BR",
+   "name": "SWAN – Sau phải",
+   "kind": "seated",
+   "tier": "SWAN",
+   "polygon": [
+    [
+     1195,
+     1495
+    ],
+    [
+     1020,
+     1525
+    ],
+    [
+     1030,
+     1575
+    ],
+    [
+     1205,
+     1545
+    ]
+   ],
+   "facing": [
+    -0.17,
+    -0.99
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 2.6,
+   "rise": 0.45
+  },
+  {
+   "code": "SKY-L",
+   "name": "THE SKY – Trái",
+   "kind": "seated",
+   "tier": "THE SKY",
+   "polygon": [
+    [
+     350,
+     1540
+    ],
+    [
+     575,
+     1585
+    ],
+    [
+     565,
+     1632
+    ],
+    [
+     338,
+     1588
+    ]
+   ],
+   "facing": [
+    0.2,
+    -0.98
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 4.2,
+   "rise": 0.45
+  },
+  {
+   "code": "SKY-C",
+   "name": "THE SKY – Giữa",
+   "kind": "seated",
+   "tier": "THE SKY",
+   "polygon": [
+    [
+     630,
+     1592
+    ],
+    [
+     975,
+     1592
+    ],
+    [
+     975,
+     1642
+    ],
+    [
+     630,
+     1642
+    ]
+   ],
+   "facing": [
+    0,
+    -1
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 4.2,
+   "rise": 0.45
+  },
+  {
+   "code": "SKY-R",
+   "name": "THE SKY – Phải",
+   "kind": "seated",
+   "tier": "THE SKY",
+   "polygon": [
+    [
+     1250,
+     1540
+    ],
+    [
+     1025,
+     1585
+    ],
+    [
+     1035,
+     1632
+    ],
+    [
+     1262,
+     1588
+    ]
+   ],
+   "facing": [
+    -0.2,
+    -0.98
+   ],
+   "spacing": [
+    0.5,
+    0.85
+   ],
+   "base": 4.2,
+   "rise": 0.45
+  }
+ ]
+}

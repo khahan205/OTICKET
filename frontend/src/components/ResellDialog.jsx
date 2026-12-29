@@ -33,7 +33,7 @@ export default function ResellDialog({ ticket, onClose, onDone }) {
 
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby="rs-title"
-      className="m-auto w-[min(32rem,92vw)] rounded-3xl border border-neutral-200 bg-white p-0 text-ink backdrop:bg-black/70 dark:border-night-line dark:bg-night-surface dark:text-neutral-100">
+      className="m-auto w-[min(32rem,92vw)] rounded-3xl border border-neutral-200 bg-white p-0 text-ink backdrop:bg-black/70 dark:border-night-line dark:bg-night-surface dark:text-ice">
       <form onSubmit={submit} className="flex flex-col gap-5 p-7">
         <div>
           <h2 id="rs-title" className="text-2xl font-bold">{tx('Bán lại vé')} {ticket.seat_label}</h2>
@@ -46,7 +46,7 @@ export default function ResellDialog({ ticket, onClose, onDone }) {
         <label className="flex flex-col gap-2 text-sm text-muted dark:text-muted-night">
           {tx('Giá bán (VND, số tròn nghìn)')}
           <input type="number" inputMode="numeric" min={10000} max={max} step={1000} required value={price}
-            onChange={(e) => setPrice(e.target.value)} className={`${fieldClass} text-ink dark:text-neutral-100`} />
+            onChange={(e) => setPrice(e.target.value)} className={`${fieldClass} text-ink dark:text-ice`} />
         </label>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted dark:text-muted-night">
           <li>{tx('Trong lúc rao bán, mã QR của vé bị khóa.')}</li>

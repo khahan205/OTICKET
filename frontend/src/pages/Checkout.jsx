@@ -9,6 +9,7 @@ import { btnOutline, btnPrimary } from '../components/ui.js';
 import { formatCountdown, formatDate, formatPrice } from '../format.js';
 import useCountdown from '../useCountdown.js';
 import { tx, tmap } from '../i18n.jsx';
+import { VinylLoader } from '../components/Concert.jsx';
 
 const card = 'rounded-2xl border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface';
 const STATUS = tmap({ pending: 'Chờ thanh toán', paid: 'Đã thanh toán', cancelled: 'Đã hủy', expired: 'Đã hết hạn giữ chỗ', refunded: 'Đã hoàn tiền' });
@@ -111,7 +112,7 @@ export default function Checkout() {
   };
 
   if (error) return <p role="alert" className="text-base">{error}. <Link to="/" className="underline">{tx('Về trang chủ')}</Link></p>;
-  if (!order) return <p className="text-sm text-muted dark:text-muted-night">{tx('Đang tải…')}</p>;
+  if (!order) return <VinylLoader label={tx('Đang tải…')} />;
 
   const pending = order.status === 'pending' && left > 0;
   const expired = order.status === 'expired' || (order.status === 'pending' && left <= 0);
@@ -124,7 +125,7 @@ export default function Checkout() {
     return (
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
         <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand text-ink"><Icon name="check" className="h-8 w-8" /></span>
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand text-white"><Icon name="check" className="h-8 w-8" /></span>
           <div>
             <h1 className="text-2xl font-bold">{tx('Thanh toán thành công')}</h1>
             <p className="text-sm text-muted dark:text-muted-night">

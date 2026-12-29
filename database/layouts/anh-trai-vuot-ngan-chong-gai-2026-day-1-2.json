@@ -5,7 +5,8 @@
   "image.origin = pixel ở giữa mép trước sân khấu; image.scale = số mét cho mỗi pixel (đo một vật biết kích thước, ví dụ sân khấu).",
   "facing = hướng ghế nhìn (theo trục ảnh): [0,-1] nhìn lên (về sân khấu), [1,0] nhìn sang phải. Bỏ trống = [0,-1].",
   "spacing = [khoảng cách 2 ghế cạnh nhau, khoảng cách 2 hàng] (mét). base/rise = độ cao hàng đầu, độ cao tăng mỗi hàng (mét).",
-  "Nạp vào database: cd backend && npm run import-layout -- ../database/layouts/<tên file>.json"
+  "Nạp vào database: cd backend && npm run import-layout -- ../database/layouts/<tên file>.json",
+  "image.backdrop = true: trang chọn ghế dùng chính ảnh này làm nền sơ đồ (các đa giác phải được đo trên ảnh)."
  ],
  "image": {
   "file": "/images/events/anh-trai-vuot-ngan-chong-gai-2026-day-1-2/so-do.png",
@@ -13,7 +14,8 @@
   "origin": [
    317,
    86
-  ]
+  ],
+  "backdrop": true
  },
  "organizer": {
   "slug": "yeah1",

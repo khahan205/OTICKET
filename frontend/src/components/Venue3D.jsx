@@ -1,16 +1,22 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildVenueScene } from '../lib/venueScene.js';
 import { MAX_PITCH, MAX_YAW_OFFSET, MIN_PITCH, baseAngles, clamp, eyeOf } from '../lib/viewRig.js';
 import { tx } from '../i18n.jsx';
 
 const TWEEN_MS = 700;
+const FOV = 62;
+const RESET_MS = 500;
 const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2);
 
 // 3D canvas: the camera sits exactly at the seat, the viewer drags / swipes / uses arrow keys to look around.
 const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, crowd, label, effects, wheelZoom = true }, ref) {
   const mountRef = useRef(null);
-  const rig = useRef({ yawOff: 0, pitchOff: 0, goTo: null });
+  const rig = useRef({ yawOff: 0, pitchOff: 0, goTo: null, resetAt: 0 });
   const sceneRef = useRef(null);
   const seatRef = useRef(seat);
   const crowdRef = useRef(crowd);
@@ -23,10 +29,12 @@ const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, 
   useImperativeHandle(ref, () => ({
     look(dYaw, dPitch) {
       const r = rig.current;
+      r.resetAt = 0;
       r.yawOff = clamp(r.yawOff + dYaw, -MAX_YAW_OFFSET, MAX_YAW_OFFSET);
       r.pitchOff += dPitch;
     },
-    reset() { rig.current.yawOff = 0; rig.current.pitchOff = 0; },
+    // Glide back to looking at the stage, zoom included
+    reset() { rig.current.resetAt = performance.now(); rig.current.resetFrom = null; },
   }));
 
   // Build the scene once per event
@@ -40,7 +48,11 @@ const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, 
       return undefined;
     }
     setStatus('ready');
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    // Filmic tone mapping (applied by the output pass) keeps bright lights from clipping to flat white
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1;
     const el = renderer.domElement;
     el.className = 'block h-full w-full touch-none outline-none focus-visible:ring-4 focus-visible:ring-brand';
     el.tabIndex = 0;
@@ -55,8 +67,18 @@ const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, 
     sceneRef.current = built;
     if (effectsRef.current) built.setEffects(effectsRef.current);
 
-    const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 400);
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
     camera.rotation.order = 'YXZ';
+
+    // Post-processing: bloom makes LEDs, lasers, lamps and lightsticks glow like a real show.
+    // Multisampled HDR target so edges stay smooth; bloom works at a lower pixel ratio to stay cheap.
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const composer = new EffectComposer(renderer, target);
+    composer.setPixelRatio(Math.min(dpr, 1.5));
+    composer.addPass(new RenderPass(built.scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.7, 0.5, 0.9);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
     const r = rig.current;
     const cur = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
     let tween = null;
@@ -75,6 +97,7 @@ const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, 
       const w = mount.clientWidth || 1;
       const h = mount.clientHeight || 1;
       renderer.setSize(w, h, false);
+      composer.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     };
@@ -85,6 +108,7 @@ const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, 
     // Controls: drag / swipe to look around, scroll to zoom, arrow keys
     let drag = null;
     const onDown = (e) => {
+      r.resetAt = 0; // the viewer takes over: stop gliding back
       drag = { x: e.clientX, y: e.clientY };
       try { el.setPointerCapture(e.pointerId); } catch { /* some browsers cannot capture the pointer, that is fine */ }
     };
@@ -95,14 +119,14 @@ const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, 
       drag = { x: e.clientX, y: e.clientY };
     };
     const onUp = () => { drag = null; };
-    const onWheel = (e) => { e.preventDefault(); camera.fov = clamp(camera.fov + e.deltaY * 0.03, 38, 85); camera.updateProjectionMatrix(); };
+    const onWheel = (e) => { e.preventDefault(); r.resetAt = 0; camera.fov = clamp(camera.fov + e.deltaY * 0.03, 38, 85); camera.updateProjectionMatrix(); };
     const onKey = (e) => {
       const step = 0.08;
       if (e.key === 'ArrowLeft') r.yawOff = clamp(r.yawOff + step, -MAX_YAW_OFFSET, MAX_YAW_OFFSET);
       else if (e.key === 'ArrowRight') r.yawOff = clamp(r.yawOff - step, -MAX_YAW_OFFSET, MAX_YAW_OFFSET);
       else if (e.key === 'ArrowUp') r.pitchOff += step;
       else if (e.key === 'ArrowDown') r.pitchOff -= step;
-      else if (e.key === 'Home') { r.yawOff = 0; r.pitchOff = 0; } else return;
+      else if (e.key === 'Home') { r.resetAt = performance.now(); r.resetFrom = null; } else return;
       e.preventDefault();
     };
     el.addEventListener('pointerdown', onDown);
@@ -124,9 +148,21 @@ const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, 
         for (const key of ['x', 'y', 'z', 'yaw', 'pitch']) cur[key] = tween.from[key] + (tween.to[key] - tween.from[key]) * k;
         if (p >= 1) tween = null;
       }
+      if (r.resetAt) { // time based, so it takes the same time on slow devices
+        r.resetFrom ||= { yaw: r.yawOff, pitch: r.pitchOff, fov: camera.fov };
+        const p = Math.min(1, (performance.now() - r.resetAt) / RESET_MS);
+        const k = 1 - ease(p);
+        r.yawOff = r.resetFrom.yaw * k;
+        r.pitchOff = r.resetFrom.pitch * k;
+        camera.fov = FOV + (r.resetFrom.fov - FOV) * k;
+        camera.updateProjectionMatrix();
+        if (p >= 1) r.resetAt = 0;
+      }
+      // Keep the offset inside the pitch limits so dragging back responds right away
+      r.pitchOff = clamp(cur.pitch + r.pitchOff, MIN_PITCH, MAX_PITCH) - cur.pitch;
       camera.position.set(cur.x, cur.y, cur.z);
-      camera.rotation.set(clamp(cur.pitch + r.pitchOff, MIN_PITCH, MAX_PITCH), cur.yaw + r.yawOff, 0);
-      renderer.render(built.scene, camera);
+      camera.rotation.set(cur.pitch + r.pitchOff, cur.yaw + r.yawOff, 0);
+      composer.render();
     };
     tick();
 
@@ -140,6 +176,8 @@ const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, 
       el.removeEventListener('wheel', onWheel);
       el.removeEventListener('keydown', onKey);
       built.dispose();
+      composer.dispose();
+      target.dispose();
       renderer.dispose();
       renderer.forceContextLoss?.();
       el.remove();

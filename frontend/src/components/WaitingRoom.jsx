@@ -94,9 +94,9 @@ export default function WaitingRoom({ event, venue, zones, onEnter, onSkip, diff
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
-      <div className="overflow-hidden rounded-3xl bg-[#161616] text-white shadow-xl">
+      <div className="overflow-hidden rounded-3xl bg-[#1c1c1f] text-white shadow-xl">
         <div className="relative px-6 pb-6 pt-7 sm:px-8"
-          style={{ background: `radial-gradient(120% 90% at 50% 0%, ${event.accent_color || '#00C853'}55, transparent 70%)` }}>
+          style={{ background: `radial-gradient(120% 90% at 50% 0%, ${event.accent_color || '#E20A21'}55, transparent 70%)` }}>
           <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-brand-soft">
             <span className="relative flex h-2.5 w-2.5">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-soft opacity-75 motion-reduce:animate-none" />
@@ -128,7 +128,7 @@ export default function WaitingRoom({ event, venue, zones, onEnter, onSkip, diff
           )}
           {phase === 'ready' && (
             <>
-              <p className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand text-ink"><Icon name="check" className="h-9 w-9" /></p>
+              <p className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white"><Icon name="check" className="h-9 w-9" /></p>
               <p className="mt-4 text-3xl font-bold">{tx('Đến lượt bạn!')}</p>
               <p className="mt-2 text-sm text-neutral-300">{tx('Bạn có')} {Math.round(cfg.select / 60)} {tx('phút để chọn ghế. Tự động vào sau')} {ready} {tx('giây.')}</p>
               <button type="button" onClick={onEnter} className={`${btnPrimary} mx-auto mt-5`}>{tx('Vào chọn ghế ngay')}</button>

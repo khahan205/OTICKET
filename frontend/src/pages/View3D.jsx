@@ -5,7 +5,7 @@ import Icon from '../components/Icon.jsx';
 import Venue3D from '../components/Venue3D.jsx';
 import { boundsOf, stageBounds, stageShapes, toPath, unionBounds, zoneOutline } from '../lib/geometry.js';
 import { centerSeat, flattenZones, nearestSeat, neighbor } from '../lib/viewRig.js';
-import { STICK_COLORS } from '../lib/venueScene.js';
+import { STICK_COLORS, defaultStickColor } from '../lib/venueScene.js';
 import { formatPrice } from '../format.js';
 import { tx } from '../i18n.jsx';
 
@@ -37,10 +37,12 @@ function MiniMap({ zones, venue, seats, seat, onPick }) {
     <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} onClick={click} role="group"
       aria-label={tx('Sơ đồ nhỏ nhìn từ trên xuống, bấm để đổi chỗ ngồi')} className="h-36 w-full cursor-pointer">
       {stage.rects.map((s, i) => <rect key={i} x={s.x} y={s.y} width={s.w} height={s.h} fill="#3a3a44" />)}
-      {stage.diamonds.map((d, i) => <path key={i} d={`M${d.x} ${d.y - d.r}L${d.x + d.r} ${d.y}L${d.x} ${d.y + d.r}L${d.x - d.r} ${d.y}Z`} fill="#3a3a44" />)}
+      {stage.diamonds.map((d, i) => (d.shape === 'round'
+        ? <circle key={i} cx={d.x} cy={d.y} r={d.r} fill="#3a3a44" />
+        : <path key={i} d={`M${d.x} ${d.y - d.r}L${d.x + d.r} ${d.y}L${d.x} ${d.y + d.r}L${d.x - d.r} ${d.y}Z`} fill="#3a3a44" />))}
       {stage.features.map((f, i) => <rect key={i} x={f.x} y={f.y} width={f.w} height={f.h} fill="#2a2a30" />)}
       {shapes.map((z) => <path key={z.code} d={z.path} fill={z.color} fillOpacity="0.8" />)}
-      <circle cx={seat.x} cy={seat.y} r={r} fill="#00C853" stroke="#fff" strokeWidth={r * 0.3} />
+      <circle cx={seat.x} cy={seat.y} r={r} fill="#E20A21" stroke="#fff" strokeWidth={r * 0.3} />
     </svg>
   );
 }
@@ -55,7 +57,12 @@ export default function View3D() {
   const [effects, setEffects] = useState({ sticks: true, stickColor: STICK_COLORS[0].hex, show: true });
   const viewRef = useRef(null);
 
-  useEffect(() => { api(`/events/${key}/seats`).then(setData).catch((e) => setError(e.message)); }, [key]);
+  useEffect(() => {
+    api(`/events/${key}/seats`).then((d) => {
+      setData(d);
+      setEffects((e) => ({ ...e, stickColor: defaultStickColor(d.venue) }));
+    }).catch((e) => setError(e.message));
+  }, [key]);
 
   const seats = useMemo(() => (data ? flattenZones(data.zones) : []), [data]);
   const byId = useMemo(() => new Map(seats.map((s) => [s.id, s])), [seats]);
@@ -95,13 +102,13 @@ export default function View3D() {
   return (
     <div className={shell}>
       <Venue3D ref={viewRef} venue={data.venue} event={data.event} zones={data.zones} seats={seats} seat={seat} crowd={crowd} effects={effects}
-        label={tx('Góc nhìn 3D từ ghế {label}, {zone_name}, {title}. Kéo chuột hoặc dùng phím mũi tên để nhìn quanh.', { label: seat.label, zone_name: seat.zone_name, title: data.event.title })} />
+        label={tx('Góc nhìn 3D từ ghế {label}, {zone_name}, {title}. Kéo chuột hoặc dùng phím mũi tên để nhìn quanh.', { label: seat.kind === 'standing' ? tx('Vé đứng') : seat.label, zone_name: seat.zone_name, title: data.event.title })} />
 
       {/* Top left: current seat */}
       <div className={`${panel} absolute left-4 top-4 flex max-w-[calc(100%-2rem)] items-center gap-3 p-3 pr-5 md:left-8 md:top-6`}>
         <Link to={backPath} aria-label={fromTicket ? tx('Quay lại Vé của tôi') : tx('Quay lại trang sự kiện')} className={`${btn} w-12 shrink-0 px-0`}><Icon name="left" /></Link>
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-bold">{tx('Ghế')} {seat.label}</h1>
+          <h1 className="truncate text-lg font-bold">{seat.kind === 'standing' ? tx('Khu đứng {zone}', { zone: seat.zone_name }) : `${tx('Ghế')} ${seat.label}`}</h1>
           <p className="truncate text-sm text-neutral-300">{seat.zone_name} · {seat.tier_name} · {formatPrice(seat.price)}{fromTicket && seat.id === mySeatId ? tx(' · Ghế của bạn') : sold ? tx(' · Đã có người') : ''}</p>
           <p className="truncate text-xs text-neutral-400">{data.event.title}</p>
         </div>
@@ -120,7 +127,7 @@ export default function View3D() {
         {data.zones.map((z) => (
           <button key={z.zone_code} type="button" aria-pressed={seat.zone_code === z.zone_code}
             onClick={() => pick(centerSeat(seats, z.zone_code))}
-            className={`${btn} ${panel} shrink-0 ${seat.zone_code === z.zone_code ? '!border-brand !bg-brand !text-ink' : ''}`}>
+            className={`${btn} ${panel} shrink-0 ${seat.zone_code === z.zone_code ? '!border-brand !bg-brand !text-white' : ''}`}>
             {z.zone_name}
           </button>
         ))}
@@ -165,7 +172,7 @@ export default function View3D() {
         ) : sold ? (
           <p className={`${panel} px-4 py-3 text-sm text-neutral-300`}>{tx('Ghế này đã có người')}</p>
         ) : (
-          <Link to={buyTo} className="flex h-14 items-center rounded-xl bg-brand px-7 text-base font-bold text-ink hover:brightness-110 focus-visible:outline-2 focus-visible:outline-white">
+          <Link to={buyTo} className="flex h-14 items-center rounded-xl bg-brand px-7 text-base font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-white">
             {seat.kind === 'standing' ? tx('Mua vé khu này') : tx('Chọn ghế này')}
           </Link>
         )}

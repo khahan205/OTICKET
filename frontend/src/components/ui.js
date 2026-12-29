@@ -9,8 +9,8 @@ export const fieldClass =
   'focus-visible:ring-2 focus-visible:ring-brand dark:bg-night-surface dark:placeholder:text-muted-night';
 
 export const btnPrimary =
-  'flex h-14 items-center justify-center gap-2 rounded-xl bg-brand px-7 text-base font-bold text-ink ' +
-  'shadow-[0_0_18px_rgb(57_255_122/0.28)] transition-shadow hover:shadow-[0_0_28px_rgb(57_255_122/0.5)] ' +
+  'flex h-14 items-center justify-center gap-2 rounded-xl bg-brand px-7 text-base font-bold text-white ' +
+  'shadow-[0_0_18px_rgb(226_10_33/0.28)] transition-shadow hover:shadow-[0_0_28px_rgb(226_10_33/0.5)] ' +
   'hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink dark:focus-visible:outline-white';
 
 export const btnOutline =

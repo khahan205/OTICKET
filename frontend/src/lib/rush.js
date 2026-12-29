@@ -113,7 +113,7 @@ export function formatDuration(sec) {
 
 export const GRADE_STYLE = {
   S: 'bg-gradient-to-br from-[#FFD54F] to-[#FF8F00] text-ink',
-  A: 'bg-brand text-ink',
+  A: 'bg-brand text-white',
   B: 'bg-[#29B6F6] text-ink',
   C: 'bg-[#B0BEC5] text-ink',
   D: 'bg-[#8D6E63] text-white',
