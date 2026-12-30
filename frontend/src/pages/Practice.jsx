@@ -32,7 +32,7 @@ function Hero({ history, eventCount }) {
   ];
   return (
     <section data-no-rv aria-labelledby="practice-title"
-      className="full-bleed relative -mt-28 flex min-h-[100dvh] flex-col items-center overflow-hidden px-4 pb-8 pt-36 text-white md:px-8"
+      className="full-bleed relative -mt-28 flex min-h-[64dvh] flex-col items-center overflow-hidden px-4 pb-6 pt-32 text-white md:px-8"
       onPointerMove={(e) => {
         if (!spot.current) return;
         const r = e.currentTarget.getBoundingClientRect();
@@ -47,25 +47,25 @@ function Hero({ history, eventCount }) {
         <div ref={spot} className="spotlight" />
       </div>
       <div className="relative flex w-full max-w-[76rem] flex-1 flex-col items-center justify-center text-center">
-        <div className="reveal mb-6" style={{ '--d': '0.05s' }}><BadgeRow className="bob" text={tx('Chế độ luyện tập')} /></div>
-        <h1 id="practice-title" className="font-dot text-[clamp(3.25rem,9.5vw,9rem)] leading-[1.08]">
+        <div className="reveal mb-4" style={{ '--d': '0.05s' }}><BadgeRow className="bob" text={tx('Chế độ luyện tập')} /></div>
+        <h1 id="practice-title" className="font-dot text-[clamp(2.75rem,6.5vw,6.25rem)] leading-[1.02]">
           <span className="reveal block [filter:none]" style={{ '--d': '0.12s' }}>{tx('Luyện săn vé')}</span>
           <span className="reveal block text-white/70 [filter:none]" style={{ '--d': '0.3s' }}>{tx('Trước ngày mở bán')}</span>
         </h1>
-        <p className="reveal mt-6 max-w-[36rem] text-[1.0625rem] leading-relaxed text-[#d0d0d0]/80" style={{ '--d': '0.28s' }}>
+        <p className="reveal mt-4 max-w-[40rem] text-base leading-relaxed md:text-lg text-[#d0d0d0]/80" style={{ '--d': '0.28s' }}>
           {tx('Trải qua đúng các bước như mua vé thật, từ phòng chờ đến thanh toán, nhưng không mất tiền và không giữ ghế thật.')}
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
           <ArrowPill href="#chon-su-kien" solid className="reveal reveal-pulse" style={{ '--d': '0.4s' }}>{tx('Chọn sự kiện để luyện')}</ArrowPill>
           {history.length > 0 && <ArrowPill href="#lich-su" className="reveal" style={{ '--d': '0.48s' }}>{tx('Xem lịch sử')}</ArrowPill>}
         </div>
       </div>
-      <dl className="relative mt-10 grid w-full max-w-[57.5rem] grid-cols-2 gap-x-3 gap-y-5 text-center md:grid-cols-4">
+      <dl className="relative mt-6 grid w-full max-w-[57.5rem] grid-cols-2 gap-x-3 gap-y-5 text-center md:grid-cols-4">
         {stats.map((s, i) => (
           <div key={s.label} className="reveal flex flex-col items-center gap-1" style={{ '--d': `${0.5 + i * 0.08}s` }}>
-            <span className="font-dot text-[2rem] leading-none" aria-hidden="true">{s.icon}</span>
+            <span className="font-dot text-xl leading-none" aria-hidden="true">{s.icon}</span>
             <dt className="order-3 text-[0.8125rem] text-[#8e8e8e]">{s.label}</dt>
-            <dd className="order-2 text-[1.625rem] tabular-nums tracking-[-0.025em]">
+            <dd className="order-2 text-[1.375rem] tabular-nums tracking-[-0.025em]">
               <CountUp value={s.value} digits={s.digits} suffix={s.suffix} delay={480 + i * 90} />
             </dd>
           </div>
