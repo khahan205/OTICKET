@@ -32,7 +32,7 @@ function Hero({ history, eventCount }) {
   ];
   return (
     <section data-no-rv aria-labelledby="practice-title"
-      className="full-bleed relative -mt-28 flex min-h-[100dvh] flex-col items-center overflow-hidden px-4 pb-8 pt-36 lg:-mt-6 lg:pt-16 text-white md:px-8"
+      className="full-bleed relative -mt-28 flex min-h-[100dvh] flex-col items-center overflow-hidden px-4 pb-8 pt-36 text-white md:px-8"
       onPointerMove={(e) => {
         if (!spot.current) return;
         const r = e.currentTarget.getBoundingClientRect();

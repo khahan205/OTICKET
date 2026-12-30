@@ -75,7 +75,7 @@ export default function BannerCarousel({ items, stats = [] }) {
   const line = 'block reveal [filter:none]';
   return (
     <section data-no-rv aria-roledescription="carousel" aria-label={tx('Sự kiện nổi bật')}
-      className="full-bleed relative -mt-28 flex min-h-[64dvh] flex-col items-center overflow-hidden px-4 pb-6 pt-32 lg:-mt-6 lg:pt-14 text-white md:px-8"
+      className="full-bleed relative -mt-28 flex min-h-[64dvh] flex-col items-center overflow-hidden px-4 pb-6 pt-32 text-white md:px-8"
       onPointerMove={(e) => {
         // move only the glow layer (a transform, no repaint)
         const spot = e.currentTarget.querySelector('.spotlight');

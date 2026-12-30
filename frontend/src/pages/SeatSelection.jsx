@@ -386,7 +386,7 @@ export default function SeatSelection({ practice = null }) {
           )}
         </section>
 
-        <aside className={`${panel} flex h-fit w-full flex-col gap-4 p-6 lg:sticky lg:top-6 lg:w-[26rem] lg:shrink-0`}>
+        <aside className={`${panel} flex h-fit w-full flex-col gap-4 p-6 lg:sticky lg:top-24 lg:w-[26rem] lg:shrink-0`}>
           <section aria-labelledby="pv3d" className="-mx-2 -mt-2">
             <div className="mb-2 flex items-center justify-between gap-2 px-2">
               <h2 id="pv3d" className="text-base font-bold">{tx('Góc nhìn từ ghế')}</h2>

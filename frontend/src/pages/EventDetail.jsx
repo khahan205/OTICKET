@@ -154,7 +154,7 @@ function Hero({ ev }) {
         spot.style.setProperty('--mx', `${e.clientX - r.left}px`);
         spot.style.setProperty('--my', `${e.clientY - r.top}px`);
       }}
-      className="full-bleed relative -mt-28 flex min-h-[46rem] flex-col items-center overflow-hidden px-4 pb-10 pt-36 lg:-mt-6 lg:pt-16 text-white md:min-h-[100dvh] md:px-8">
+      className="full-bleed relative -mt-28 flex min-h-[46rem] flex-col items-center overflow-hidden px-4 pb-10 pt-36 text-white md:min-h-[100dvh] md:px-8">
       <div className="fade-edges absolute inset-0">
         <Img key={ev.slug} sources={heroSources(ev)} seed={ev.slug} alt={`Banner ${ev.title}`} className="kenburns h-full w-full" />
         <div className="absolute inset-0 bg-[#2a2a2e]/65" aria-hidden="true" />

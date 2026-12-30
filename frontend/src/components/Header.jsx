@@ -18,9 +18,7 @@ export const NAV_ITEMS = tmap([
 const PILL_SHADOW = 'shadow-[0_4px_14px_rgb(0_0_0/0.16)]';
 const darkPill = `h-12 shrink-0 rounded-full bg-[#28282a] text-[#c8c8c8] ${PILL_SHADOW}`;
 const toolBtn = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white';
-// Dropdown cards open to the right of the side menu
-const POP = 'left-full top-0 ml-3';
-const card = 'pop-in absolute z-50 w-72 rounded-[1.75rem] bg-white p-2 text-[#2e2e2e] shadow-[0_20px_60px_rgb(0_0_0/0.45)]';
+const card = 'pop-in absolute right-0 top-14 z-50 w-72 rounded-[1.75rem] bg-white p-2 text-[#2e2e2e] shadow-[0_20px_60px_rgb(0_0_0/0.45)]';
 const cardRow = 'flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-sm font-medium hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-black';
 
 // Close a dropdown on outside click / Escape
@@ -102,7 +100,7 @@ function SearchMenu() {
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={tx('Tìm kiếm')} title={tx('Tìm kiếm')} className={toolBtn}>
         <Icon name="search" className="h-5 w-5" />
       </button>
-      {open && <div className={`${card} ${POP} w-80 p-3`}><SearchField search={search} autoFocus /></div>}
+      {open && <div className={`${card} w-80 p-3`}><SearchField search={search} autoFocus /></div>}
     </div>
   );
 }
@@ -123,7 +121,7 @@ function LangSwitch({ light = false }) {
 }
 
 // Seasonal effect picker (site admin only): automatic (by month), a fixed season, or off. Applies to every visitor.
-function SeasonMenu({ mode, season, onChange, className = toolBtn, pop = POP }) {
+function SeasonMenu({ mode, season, onChange, className = toolBtn }) {
   const { open, setOpen, box } = useDropdown();
   const now = SEASONS.find((s) => s.key === seasonOf());
   const current = SEASONS.find((s) => s.key === season);
@@ -139,7 +137,7 @@ function SeasonMenu({ mode, season, onChange, className = toolBtn, pop = POP }) 
         <Icon name={current ? current.icon : 'sparkle'} className="h-5 w-5" />
       </button>
       {open && (
-        <ul role="menu" aria-label={tx('Hiệu ứng theo mùa')} className={`${card} ${pop}`}>
+        <ul role="menu" aria-label={tx('Hiệu ứng theo mùa')} className={card}>
           <li role="none" className="px-3 pb-2 pt-1 text-xs text-[#2e2e2e]/60">{tx('Áp dụng cho tất cả người xem trang')}</li>
           {options.map((o) => (
             <li key={o.key} role="none">
@@ -165,7 +163,7 @@ function AccountMenu() {
   if (!ready) return <span className="h-12 w-12" />;
   if (!user) {
     return (
-      <Link to="/dang-nhap" className={`${darkPill} inline-flex w-full items-center justify-center px-6 text-[0.9375rem] font-medium transition hover:-translate-y-px hover:bg-[#323234] hover:text-white focus-visible:outline-2 focus-visible:outline-white`}>
+      <Link to="/dang-nhap" className={`${darkPill} inline-flex items-center px-6 text-[0.9375rem] font-medium transition hover:-translate-y-px hover:bg-[#323234] hover:text-white focus-visible:outline-2 focus-visible:outline-white`}>
         {tx('Đăng nhập')}
       </Link>
     );
@@ -179,7 +177,7 @@ function AccountMenu() {
         {initials(user.full_name)}
       </button>
       {open && (
-        <div role="menu" className={`${card} ${POP}`}>
+        <div role="menu" className={card}>
           <div className="px-3 pb-2 pt-1">
             <p className="truncate font-semibold">{user.full_name}</p>
             <p className="truncate text-xs text-[#2e2e2e]/60">
@@ -253,7 +251,7 @@ function MobileMenu({ dark, onToggleTheme, seasonMode, season, onSeason }) {
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-black/5">
                 <Icon name={dark ? 'sun' : 'moon'} className="h-5 w-5" />
               </button>
-              {seasonMode && <SeasonMenu mode={seasonMode} season={season} onChange={onSeason} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/5" pop="bottom-12 right-0" />}
+              {seasonMode && <SeasonMenu mode={seasonMode} season={season} onChange={onSeason} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/5" />}
             </div>
             {ready && (user ? (
               <button type="button" onClick={async () => { setOpen(false); await logout(); navigate('/'); }}
@@ -273,47 +271,39 @@ function MobileMenu({ dark, onToggleTheme, seasonMode, season, onSeason }) {
   );
 }
 
-// Small screens: a top bar with the logo and the burger menu.
-// Large screens: the same pills stacked in a fixed column on the left (white round logo, white nav pill with the
-// three-dot marker, dark pill for tools, account pill). seasonMode is only passed for the site admin.
+// Centered top bar: white round logo, white nav pill with a three-dot marker, dark pills for tools and account.
+// seasonMode is only passed for the site admin; everyone else does not get the seasonal effect picker.
 export default function Header({ dark, onToggleTheme, seasonMode, season, onSeason }) {
   const isActive = useIsActive();
-  const logo = (
-    <Link to="/" aria-label={tx('OTICKET, về trang chủ')}
-      className={`relative z-50 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${PILL_SHADOW}`}>
-      <LogoMark className="h-8 w-8" />
-    </Link>
-  );
   return (
-    <>
-      <header className="slide-down relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pt-6 lg:hidden">
-        {logo}
-        <MobileMenu dark={dark} onToggleTheme={onToggleTheme} seasonMode={seasonMode} season={season} onSeason={onSeason} />
-      </header>
+    <header className="slide-down relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pt-6 lg:justify-center lg:gap-4">
+      <Link to="/" aria-label={tx('OTICKET, về trang chủ')}
+        className={`relative z-50 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${PILL_SHADOW}`}>
+        <LogoMark className="h-8 w-8" />
+      </Link>
 
-      <aside className="side-in fixed inset-y-0 left-0 z-30 hidden w-[var(--side)] flex-col items-center gap-4 px-4 py-6 lg:flex">
-        {logo}
-        <nav aria-label={tx('Mục chính')} className={`flex w-full flex-col items-stretch rounded-[1.75rem] bg-white p-2 ${PILL_SHADOW}`}>
-          {NAV_ITEMS.map((item) => (
-            <Link key={item.to} to={item.to} aria-current={isActive(item.to) ? 'page' : undefined}
-              className={`rounded-full px-3 pb-3.5 pt-2.5 text-center text-[0.9375rem] font-medium tracking-[-0.01em] text-[#2e2e2e] transition-opacity focus-visible:outline-2 focus-visible:outline-black ${
-                isActive(item.to) ? 'dots-under' : 'opacity-50 hover:opacity-75'}`}>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+      <nav aria-label={tx('Mục chính')} className={`hidden h-12 max-w-[36rem] flex-1 items-center justify-around rounded-full bg-white px-2 lg:flex ${PILL_SHADOW}`}>
+        {NAV_ITEMS.map((item) => (
+          <Link key={item.to} to={item.to} aria-current={isActive(item.to) ? 'page' : undefined}
+            className={`whitespace-nowrap px-2.5 py-1.5 text-[0.9375rem] font-medium tracking-[-0.01em] text-[#2e2e2e] transition-opacity focus-visible:outline-2 focus-visible:outline-black ${
+              isActive(item.to) ? 'dots-under' : 'opacity-50 hover:opacity-75'}`}>
+            {item.label}
+          </Link>
+        ))}
+      </nav>
 
-        <div className={`${darkPill} flex h-auto w-full flex-wrap items-center justify-center gap-0.5 rounded-[1.75rem] p-1`}>
-          <SearchMenu />
-          <LangSwitch />
-          <button type="button" onClick={onToggleTheme} title={dark ? tx('Giao diện sáng') : tx('Giao diện tối')}
-            aria-label={dark ? tx('Chuyển sang giao diện sáng') : tx('Chuyển sang giao diện tối')} className={toolBtn}>
-            <Icon name={dark ? 'sun' : 'moon'} className="h-5 w-5" />
-          </button>
-          {seasonMode && <SeasonMenu mode={seasonMode} season={season} onChange={onSeason} />}
-        </div>
-        <div className="flex w-full justify-center"><AccountMenu /></div>
-      </aside>
-    </>
+      <div className={`${darkPill} hidden items-center gap-0.5 px-1 lg:flex`}>
+        <SearchMenu />
+        <LangSwitch />
+        <button type="button" onClick={onToggleTheme} title={dark ? tx('Giao diện sáng') : tx('Giao diện tối')}
+          aria-label={dark ? tx('Chuyển sang giao diện sáng') : tx('Chuyển sang giao diện tối')} className={toolBtn}>
+          <Icon name={dark ? 'sun' : 'moon'} className="h-5 w-5" />
+        </button>
+        {seasonMode && <SeasonMenu mode={seasonMode} season={season} onChange={onSeason} />}
+      </div>
+      <div className="hidden lg:block"><AccountMenu /></div>
+
+      <MobileMenu dark={dark} onToggleTheme={onToggleTheme} seasonMode={seasonMode} season={season} onSeason={onSeason} />
+    </header>
   );
 }

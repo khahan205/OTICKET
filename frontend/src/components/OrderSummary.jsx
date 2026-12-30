@@ -6,7 +6,7 @@ const card = 'rounded-[1.75rem] border border-black/10 bg-white dark:border-whit
 // Order summary: event, each ticket, total. Used on the ticket holder page and the checkout page.
 export default function OrderSummary({ order, children }) {
   return (
-    <section className={`${card} h-fit p-6 lg:sticky lg:top-6`} aria-label={tx('Tóm tắt đơn hàng')}>
+    <section className={`${card} h-fit p-6 lg:sticky lg:top-24`} aria-label={tx('Tóm tắt đơn hàng')}>
       {order.kind === 'resale' && (
         <span className="mb-2 inline-block rounded-full bg-black/10 px-3 py-1 text-xs font-bold dark:bg-white/10">{tx('VÉ BÁN LẠI')}</span>
       )}

@@ -83,7 +83,7 @@ export default function MembershipDetail() {
           </section>
         </div>
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6 lg:self-start">
+        <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:self-start">
           {plan.mine && <MyCard plan={plan} />}
           <section aria-labelledby="tham-gia" className={panel}>
             <h2 id="tham-gia" className="text-xl font-bold">{plan.mine ? tx('Gia hạn thẻ') : 'Tham gia'}</h2>
