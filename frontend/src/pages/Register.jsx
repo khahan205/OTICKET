@@ -41,9 +41,9 @@ export default function Register() {
         <FormError message={error} />
         <button type="submit" disabled={busy} className={`${btnPrimary} w-full disabled:opacity-60`}>{busy ? tx('Đang tạo tài khoản…') : tx('Đăng ký')}</button>
       </form>
-      <p className="mt-7 text-center text-base text-muted dark:text-muted-night">
+      <p className="mt-6 text-center text-base text-white/60">
         {tx('Đã có tài khoản?')}{' '}
-        <Link to="/dang-nhap" state={{ from }} className="font-semibold text-ink underline dark:text-ice">{tx('Đăng nhập')}</Link>
+        <Link to="/dang-nhap" state={{ from }} className="font-semibold text-white underline">{tx('Đăng nhập')}</Link>
       </p>
     </AuthLayout>
   );

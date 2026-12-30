@@ -342,7 +342,7 @@ export default function GlassHero({ count, embedded = false }) {
   const s = SLIDES[slide];
   return (
     <section ref={hero} data-no-rv aria-labelledby="about-title"
-      className={`full-bleed relative h-[100svh] min-h-[520px] overflow-hidden bg-black text-white ${embedded ? '' : '-mt-28'}`}>
+      className={`full-bleed relative h-[100svh] min-h-[520px] overflow-hidden bg-black text-white ${embedded ? '' : '-mt-28 lg:-mt-6'}`}>
       <h2 id="about-title" className="sr-only">{tx('Giới thiệu OTICKET')}: {s.lines.map((l) => tx(l)).join(' ')}</h2>
       {plain ? (
         <p className="absolute inset-0 flex flex-col items-center justify-center text-center font-dot text-[clamp(3.5rem,13vw,11rem)] leading-[1.02] text-[#e9e9e9]" aria-hidden="true">

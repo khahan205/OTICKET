@@ -58,7 +58,7 @@ export default function PinDialog({ title, subtitle, hasPin, onPinCreated, onUnl
 
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby="pin-title"
-      className="m-auto w-[min(30rem,92vw)] rounded-3xl border border-neutral-200 bg-white p-0 text-ink backdrop:bg-black/70 dark:border-night-line dark:bg-night-surface dark:text-ice">
+      className="m-auto w-[min(30rem,92vw)] rounded-3xl border border-black/10 bg-white p-0 text-ink backdrop:bg-black/70 dark:border-white/10 dark:bg-night-surface dark:text-ice">
       <form onSubmit={submit} className="flex flex-col gap-4 p-7">
         <div>
           <h2 id="pin-title" className="text-2xl font-bold">{title}</h2>
@@ -80,7 +80,7 @@ export default function PinDialog({ title, subtitle, hasPin, onPinCreated, onUnl
         <PinField label={step === 'enter' ? tx('Mã PIN') : tx('Mã PIN mới')} value={pin} onChange={setPin} autoFocus />
         {(step === 'create' || step === 'reset') && <PinField label={tx('Nhập lại mã PIN')} value={pin2} onChange={setPin2} />}
 
-        {error && <p role="alert" className="rounded-xl border border-brand px-4 py-3 text-sm">{error}</p>}
+        {error && <p role="alert" className="rounded-2xl border border-brand/60 bg-brand/5 px-4 py-3 text-sm">{error}</p>}
 
         <button type="submit" disabled={busy} className={`${btnPrimary} disabled:opacity-50`}>
           {busy ? tx('Đang kiểm tra…') : step === 'enter' ? tx('Xem vé') : tx('Lưu mã PIN và xem vé')}

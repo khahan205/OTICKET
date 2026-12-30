@@ -36,9 +36,9 @@ export default function Login() {
         <FormError message={error} />
         <button type="submit" disabled={busy} className={`${btnPrimary} w-full disabled:opacity-60`}>{busy ? tx('Đang đăng nhập…') : tx('Đăng nhập')}</button>
       </form>
-      <p className="mt-7 text-center text-base text-muted dark:text-muted-night">
+      <p className="mt-6 text-center text-base text-white/60">
         {tx('Chưa có tài khoản?')}{' '}
-        <Link to="/dang-ky" state={{ from }} className="font-semibold text-ink underline dark:text-ice">{tx('Đăng ký')}</Link>
+        <Link to="/dang-ky" state={{ from }} className="font-semibold text-white underline">{tx('Đăng ký')}</Link>
       </p>
     </AuthLayout>
   );

@@ -16,7 +16,7 @@ import { VinylLoader } from '../components/Concert.jsx';
 
 const Venue3D = lazy(() => import('../components/Venue3D.jsx'));
 
-const panel = 'rounded-2xl border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface';
+const panel = 'rounded-[1.75rem] border border-black/10 bg-white dark:border-white/10 dark:bg-[#1c1c1f]';
 
 // practice: { key, difficulty, onHold(selection), onEnterSelect(), onFail(reason), backTo } turns the page into the
 // rush practice mode: same flow and UI, but nothing is held on the server.
@@ -273,7 +273,7 @@ export default function SeatSelection({ practice = null }) {
   if (data.event.sale_state !== 'on_sale' && !practice) {
     return (
       <div>
-        <h1 className="text-2xl font-bold">{data.event.title}</h1>
+        <h1 className="font-dot text-5xl leading-none md:text-6xl">{data.event.title}</h1>
         <p className="mt-3 text-base text-muted dark:text-muted-night">{tx('Sự kiện này hiện không mở bán vé.')}</p>
         <Link to={`/su-kien/${data.event.slug}`} className="mt-4 inline-block underline">{tx('Về trang sự kiện')}</Link>
       </div>
@@ -302,7 +302,7 @@ export default function SeatSelection({ practice = null }) {
         {practice
           ? <button type="button" onClick={practice.onQuit} className="text-sm underline">{tx('← Dừng luyện tập')}</button>
           : <Link to={`/su-kien/${data.event.slug}`} className="text-sm underline">← {data.event.title}</Link>}
-        <h1 className="mt-1 flex flex-wrap items-center gap-3 text-2xl font-bold">{tx('Chọn ghế')}
+        <h1 className="mt-1 flex flex-wrap items-center gap-3 font-dot text-5xl leading-none md:text-6xl">{tx('Chọn ghế')}
           {practice && <span className="rounded-lg bg-brand/15 px-2.5 py-1 text-sm font-semibold text-[#B00818] dark:text-brand-soft">{tx('Luyện tập ·')} {cfg.label}</span>}
         </h1>
         <p className="text-sm text-muted dark:text-muted-night">{data.venue.name} · {formatDateTime(data.event.starts_at)}</p>
@@ -314,7 +314,7 @@ export default function SeatSelection({ practice = null }) {
       </div>
 
       {data.my_order && holdLeft > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand p-4 text-sm">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-brand/60 bg-brand/5 p-4 text-sm">
           <span>{tx('Bạn đang giữ')} {data.my_order.seat_ids.length} {tx('chỗ, còn')} <b>{formatCountdown(holdLeft)}</b>.</span>
           <Link to={`/thong-tin/${data.my_order.order_code}`} className="font-semibold underline">{tx('Tiếp tục với lượt giữ này')}</Link>
           <span className="text-muted dark:text-muted-night">{tx('Hoặc chọn lại bên dưới để thay thế.')}</span>
@@ -338,7 +338,7 @@ export default function SeatSelection({ practice = null }) {
 
       <div className="pointer-events-none fixed bottom-4 right-4 z-30 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
         {toasts.map((t) => (
-          <p key={t.id} className={`rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ${t.tone === 'hot' ? 'bg-[#E53935] text-white' : 'bg-[#1c1c1f] text-white'}`}>
+          <p key={t.id} className={`rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg ${t.tone === 'hot' ? 'bg-[#E53935] text-white' : 'bg-[#1c1c1f] text-white'}`}>
             {t.tone === 'hot' ? '🔥 ' : ''}{t.text}
           </p>
         ))}
@@ -361,7 +361,7 @@ export default function SeatSelection({ practice = null }) {
           {focusZone ? (
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <button type="button" onClick={() => setFocus(null)}
-                className="flex h-11 items-center gap-2 rounded-xl border border-white/30 px-4 text-sm font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
+                className="flex h-11 items-center gap-2 rounded-2xl border border-white/30 px-4 text-sm font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">
                 <Icon name="left" className="h-5 w-5" /> {tx('Về sơ đồ tổng')}
               </button>
               <p className="text-base font-semibold">{focusZone.zone_name} <span className="font-normal text-neutral-300">· {focusZone.tier_name} · {formatPrice(focusZone.price)}</span></p>
@@ -373,20 +373,20 @@ export default function SeatSelection({ practice = null }) {
           <SeatMap zones={zones} venue={data.venue} picked={picked} focus={focus} onFocus={setFocus} onToggleSeat={toggleSeat} />
 
           {focusZone && byQuantity(focusZone) && (
-            <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl bg-white/10 p-4">
+            <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl bg-white/10 p-4">
               <p className="min-w-60 flex-1 text-sm">{quantityHint(focusZone, focusFree)}</p>
               <div className="flex items-center gap-3" role="group" aria-label={tx('Số vé khu {zone_name}', { zone_name: focusZone.zone_name })}>
                 <button type="button" aria-label={tx('Giảm một vé')} onClick={() => setQty(focus, (standing[focus] || 0) - 1)}
-                  className="h-11 w-11 rounded-xl border border-white/30 text-xl hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">−</button>
+                  className="h-11 w-11 rounded-2xl border border-white/30 text-xl hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">−</button>
                 <span className="w-8 text-center text-lg font-bold" aria-live="polite">{standing[focus] || 0}</span>
                 <button type="button" aria-label={tx('Tăng một vé')} onClick={() => setQty(focus, (standing[focus] || 0) + 1)}
-                  className="h-11 w-11 rounded-xl border border-white/30 text-xl hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">+</button>
+                  className="h-11 w-11 rounded-2xl border border-white/30 text-xl hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white">+</button>
               </div>
             </div>
           )}
         </section>
 
-        <aside className={`${panel} flex h-fit w-full flex-col gap-4 p-6 lg:sticky lg:top-24 lg:w-[26rem] lg:shrink-0`}>
+        <aside className={`${panel} flex h-fit w-full flex-col gap-4 p-6 lg:sticky lg:top-6 lg:w-[26rem] lg:shrink-0`}>
           <section aria-labelledby="pv3d" className="-mx-2 -mt-2">
             <div className="mb-2 flex items-center justify-between gap-2 px-2">
               <h2 id="pv3d" className="text-base font-bold">{tx('Góc nhìn từ ghế')}</h2>
@@ -394,7 +394,7 @@ export default function SeatSelection({ practice = null }) {
                 className="text-sm font-semibold underline focus-visible:outline-2 focus-visible:outline-brand">{show3d ? 'Ẩn' : tx('Hiện')}</button>
             </div>
             {show3d && (
-              <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-black text-white">
+              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-black text-white">
                 {previewSeat ? (
                   <>
                     <Suspense fallback={<p className="flex h-full items-center justify-center text-sm text-neutral-300">{tx('Đang tải cảnh 3D…')}</p>}>
@@ -425,7 +425,7 @@ export default function SeatSelection({ practice = null }) {
 
           <ul className="flex flex-col gap-3">
             {[...picked.values()].map((p) => (
-              <li key={p.id} className="flex items-start gap-3 rounded-xl bg-neutral-100 p-3 dark:bg-night-line">
+              <li key={p.id} className="flex items-start gap-3 rounded-2xl bg-black/[0.04] p-3 dark:bg-white/5">
                 <span className="mt-1.5 h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: p.zone.color }} aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="text-base font-bold">{p.label}</p>
@@ -444,7 +444,7 @@ export default function SeatSelection({ practice = null }) {
             {Object.entries(standing).filter(([, q]) => q > 0).map(([code, q]) => {
               const z = zoneByCode.get(code);
               return (
-                <li key={code} className="flex items-start gap-3 rounded-xl bg-neutral-100 p-3 dark:bg-night-line">
+                <li key={code} className="flex items-start gap-3 rounded-2xl bg-black/[0.04] p-3 dark:bg-white/5">
                   <span className="mt-1.5 h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: z.color }} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <p className="text-base font-bold">{z.zone_name}</p>
@@ -460,7 +460,7 @@ export default function SeatSelection({ practice = null }) {
             })}
           </ul>
 
-          {msg && <p role="alert" className="rounded-xl border border-brand px-4 py-3 text-sm">{msg}</p>}
+          {msg && <p role="alert" className="rounded-2xl border border-brand/60 bg-brand/5 px-4 py-3 text-sm">{msg}</p>}
 
           <div className="flex items-center justify-between text-lg">
             <span>{tx('Tổng cộng')}</span><b>{formatPrice(total)}</b>

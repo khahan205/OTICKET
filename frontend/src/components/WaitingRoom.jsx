@@ -128,7 +128,7 @@ export default function WaitingRoom({ event, venue, zones, onEnter, onSkip, diff
           )}
           {phase === 'ready' && (
             <>
-              <p className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand text-white"><Icon name="check" className="h-9 w-9" /></p>
+              <p className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#28282a] text-white dark:bg-white dark:text-black"><Icon name="check" className="h-9 w-9" /></p>
               <p className="mt-4 text-3xl font-bold">{tx('Đến lượt bạn!')}</p>
               <p className="mt-2 text-sm text-neutral-300">{tx('Bạn có')} {Math.round(cfg.select / 60)} {tx('phút để chọn ghế. Tự động vào sau')} {ready} {tx('giây.')}</p>
               <button type="button" onClick={onEnter} className={`${btnPrimary} mx-auto mt-5`}>{tx('Vào chọn ghế ngay')}</button>
@@ -143,7 +143,7 @@ export default function WaitingRoom({ event, venue, zones, onEnter, onSkip, diff
         </div>
       </div>
 
-      <section aria-labelledby="stock-h" className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-night-line dark:bg-night-surface">
+      <section aria-labelledby="stock-h" className="rounded-[1.75rem] border border-black/10 bg-white dark:border-white/10 dark:bg-[#1c1c1f] p-5">
         <h2 id="stock-h" className="flex items-center gap-2 text-base font-bold">
           <Icon name="fire" className="h-5 w-5 text-[#E53935]" /> {tx('Tình trạng vé trực tiếp')}
         </h2>
@@ -161,7 +161,7 @@ export default function WaitingRoom({ event, venue, zones, onEnter, onSkip, diff
                     {pct === 0 ? tx('Hết vé') : tx('Còn {pct}%', { pct })}
                   </span>
                 </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-night-line">
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/5">
                   <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${pct}%`, background: t.color }} />
                 </div>
               </li>

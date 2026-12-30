@@ -91,6 +91,7 @@
   "accent_color": "#F97316",
   "is_featured": true,
   "max_tickets_per_order": 4,
+  "seat_assignment": "payment_order",
   "allow_resale": true,
   "resale_max_price_pct": 100,
   "sale_starts_at": "2026-12-01 10:00:00",

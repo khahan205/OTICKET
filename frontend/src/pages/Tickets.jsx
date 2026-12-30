@@ -7,6 +7,7 @@ import PinDialog from '../components/PinDialog.jsx';
 import QrCode from '../components/QrCode.jsx';
 import ResellDialog from '../components/ResellDialog.jsx';
 import { btnOutline } from '../components/ui.js';
+import { PageHeader, chip } from '../components/Display.jsx';
 import { bannerSources, formatDateTime, formatPrice, formatShowTime, parseDT } from '../format.js';
 import useCountdown from '../useCountdown.js';
 import { tx, tmap } from '../i18n.jsx';
@@ -22,9 +23,9 @@ const STATES = tmap([
   { key: 'cancelled', label: 'Đã hủy' },
 ]);
 const STATE_BADGE = tmap({
-  success: { label: 'Thành công', cls: 'bg-brand font-bold text-white' },
-  processing: { label: 'Đang xử lý', cls: 'bg-brand-soft text-ink' },
-  cancelled: { label: 'Đã hủy', cls: 'bg-neutral-300 text-ink dark:bg-night-line dark:text-ice' },
+  success: { label: 'Thành công', cls: 'bg-[#28282a] text-white dark:bg-white dark:text-black' },
+  processing: { label: 'Đang xử lý', cls: 'border border-current' },
+  cancelled: { label: 'Đã hủy', cls: 'bg-black/10 dark:bg-white/10' },
 });
 const outlineBadge = 'rounded-full border px-3 py-0.5 text-sm';
 
@@ -41,29 +42,29 @@ function OrderCard({ o, onOpen }) {
   return (
     <li>
       <Tag type={clickable ? 'button' : undefined} onClick={clickable ? () => onOpen(o) : undefined}
-        className={`group flex w-full overflow-hidden rounded-md border border-neutral-200 bg-white text-left dark:border-night-line dark:bg-night-surface
-          ${clickable ? 'transition hover:border-brand/60 hover:shadow-lg hover:shadow-brand/10 focus-visible:outline-2 focus-visible:outline-brand' : 'opacity-80'}`}>
+        className={`group flex w-full overflow-hidden rounded-[1.75rem] border border-black/10 bg-white text-left dark:border-white/10 dark:bg-[#1c1c1f]
+          ${clickable ? 'glow-hover transition hover:border-black/30 focus-visible:outline-2 focus-visible:outline-brand dark:hover:border-white/30' : 'opacity-70'}`}>
         {/* Date column */}
-        <div className="relative flex w-24 shrink-0 flex-col items-center justify-center bg-neutral-100 px-2 py-5 text-center sm:w-32 dark:bg-white/5">
-          <span className="text-4xl font-semibold leading-none sm:text-5xl">{d.getDate()}</span>
+        <div className="relative flex w-24 shrink-0 flex-col items-center justify-center bg-black/[0.04] px-2 py-5 text-center sm:w-32 dark:bg-white/5">
+          <span className="font-dot text-5xl leading-none sm:text-6xl">{d.getDate()}</span>
           <span className="mt-2 text-sm sm:text-base">{tx('Tháng')} {d.getMonth() + 1}</span>
           <span className="mt-1 text-sm sm:text-lg">{d.getFullYear()}</span>
           {/* Ticket notches + tear line */}
           <span className="page-bg absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full" aria-hidden="true" />
           <span className="page-bg absolute -bottom-2.5 -right-2.5 h-5 w-5 rounded-full" aria-hidden="true" />
-          <span className="absolute inset-y-3 right-0 border-r-2 border-dashed border-neutral-300 dark:border-night-line" aria-hidden="true" />
+          <span className="absolute inset-y-3 right-0 border-r-2 border-dashed border-black/15 dark:border-white/15" aria-hidden="true" />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-4 sm:p-5">
-          <h2 className="text-lg font-bold uppercase leading-snug group-hover:text-brand dark:text-brand-soft sm:text-xl">{o.event_title}</h2>
+          <h2 className="text-lg font-semibold leading-snug sm:text-xl">{o.event_title}</h2>
           <div className="flex flex-wrap gap-2">
             <span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${badge.cls}`}>{badge.label}</span>
             {o.state === 'success' && (
-              <span className={`${outlineBadge} border-brand text-brand dark:text-brand-soft dark:border-brand-soft dark:text-brand-soft`}>
+              <span className={`${outlineBadge} border-black/20 dark:border-white/25`}>
                 {o.kind === 'resale' ? tx('Vé mua lại') : tx('Vé điện tử')}
               </span>
             )}
-            {allResold && <span className={`${outlineBadge} border-neutral-400 text-muted dark:text-muted-night`}>{tx('Đã bán lại')}</span>}
+            {allResold && <span className={`${outlineBadge} border-black/15 text-muted dark:text-muted-night`}>{tx('Đã bán lại')}</span>}
           </div>
           <ul className="flex flex-col gap-1.5 text-sm text-muted sm:text-base dark:text-muted-night">
             <li className="flex items-center gap-2.5">
@@ -85,12 +86,12 @@ function OrderCard({ o, onOpen }) {
             </li>
           </ul>
           {o.state === 'success' && (
-            <span className="mt-1 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-brand dark:text-brand-soft">
+            <span className="mt-1 inline-flex items-center gap-1.5 self-start text-sm font-semibold underline-offset-4 group-hover:underline">
               <Icon name="lock" className="h-4 w-4" /> {tx('Nhập mã PIN để xem vé')}
             </span>
           )}
           {o.state === 'processing' && (
-            <span className="mt-1 inline-flex items-center gap-1 self-start text-sm font-semibold text-brand dark:text-brand-soft">
+            <span className="mt-1 inline-flex items-center gap-1 self-start text-sm font-semibold underline-offset-4 group-hover:underline">
               {tx('Tiếp tục thanh toán')} <Icon name="right" className="h-4 w-4" />
             </span>
           )}
@@ -104,15 +105,15 @@ function OrderCard({ o, onOpen }) {
 
 const isListed = (t) => t.listing && (t.listing.status === 'active' || t.listing.status === 'held');
 const METHOD_LABEL = tmap({ card: 'Thẻ ngân hàng', ewallet: 'Ví điện tử', bank_transfer: 'Chuyển khoản (QR)', vnpay: 'VNPay' });
-const panel = 'rounded-md border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface';
-const cellHead = 'bg-neutral-100 font-semibold dark:bg-black/25';
-const cell = 'border border-neutral-200 px-4 py-3.5 dark:border-night-line';
+const panel = 'rounded-[1.75rem] border border-black/10 bg-white dark:border-white/10 dark:bg-[#1c1c1f]';
+const cellHead = 'bg-black/[0.04] font-semibold dark:bg-white/5';
+const cell = 'border border-black/10 px-4 py-3.5 dark:border-white/10';
 
 function Field({ label, children }) {
   return (
     <div>
       <dt className="text-sm font-semibold">{label}</dt>
-      <dd className="mt-0.5 font-bold text-brand dark:text-brand-soft">{children}</dd>
+      <dd className="mt-0.5 font-semibold">{children}</dd>
     </div>
   );
 }
@@ -123,7 +124,7 @@ function TicketItem({ t, order, upcoming, onResell, onStopResell, stopping }) {
   const usable = upcoming && t.status === 'valid';
   const tag = listed ? tx('Đang rao bán') : { valid: usable ? tx('Hợp lệ') : tx('Đã diễn ra'), used: tx('Đã sử dụng'), cancelled: tx('Đã hủy'), resold: tx('Đã bán lại') }[t.status];
   return (
-    <li className="relative grid gap-6 border-t-2 border-dashed border-neutral-300 px-5 py-6 sm:grid-cols-[1fr_auto] dark:border-night-line">
+    <li className="relative grid gap-6 border-t-2 border-dashed border-black/15 px-5 py-6 sm:grid-cols-[1fr_auto] dark:border-white/15">
       <span className="page-bg absolute -left-3 -top-3 h-6 w-6 rounded-full" aria-hidden="true" />
       <span className="page-bg absolute -right-3 -top-3 h-6 w-6 rounded-full" aria-hidden="true" />
       <dl className="grid content-start gap-4 sm:grid-cols-2">
@@ -256,7 +257,7 @@ function OrderDetail({ data, onLock, onChanged, onDownload }) {
 
       {/* Ticket card: event name, banner, each ticket with its QR code */}
       <article className={`${panel} overflow-hidden`}>
-        <h1 className="px-5 pb-3 pt-5 text-lg font-extrabold uppercase sm:text-xl">{order.event_title}</h1>
+        <h1 className="font-dot px-6 pb-3 pt-6 text-4xl leading-none sm:text-5xl">{order.event_title}</h1>
         <div className="px-5 pb-5">
           <Img sources={bannerSources({ poster_url: order.poster_url, slug: order.event_slug })} seed={order.event_slug}
             alt={order.event_title} className="aspect-video w-full rounded-xl" />
@@ -290,7 +291,7 @@ function OrderDetail({ data, onLock, onChanged, onDownload }) {
                 <tr>
                   <td className={cell}>{formatDateTime(order.created_at)}</td>
                   <td className={cell}>{METHOD_LABEL[order.payment_method] || (order.total_amount ? tx('Thanh toán trực tuyến') : tx('Miễn phí'))}</td>
-                  <td className={`${cell} font-semibold text-brand dark:text-brand-soft`}>
+                  <td className={`${cell} font-semibold`}>
                     {tx('Thành công')}{order.kind === 'resale' && <span className="font-normal text-muted dark:text-muted-night"> {tx('· Vé mua lại')}</span>}
                   </td>
                 </tr>
@@ -341,7 +342,7 @@ function OrderDetail({ data, onLock, onChanged, onDownload }) {
                 )}
                 <tr>
                   <th scope="row" colSpan={2} className={`${cell} ${cellHead} text-left text-base`}>{tx('Tổng tiền')}</th>
-                  <td className={`${cell} ${cellHead} text-right text-base font-extrabold text-brand dark:text-brand-soft`}>{formatPrice(order.total_amount)}</td>
+                  <td className={`${cell} ${cellHead} text-right text-base font-bold`}>{formatPrice(order.total_amount)}</td>
                 </tr>
               </tbody>
             </table>
@@ -407,37 +408,33 @@ export default function Tickets() {
     .filter((o) => (period === 'ended') === isEnded(o, data.now));
   if (period === 'ended') list.reverse(); // ended: newest first
 
-  const pill = (on) =>
-    `h-10 flex-1 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-brand ${
-      on ? 'bg-brand text-white shadow-md shadow-brand/25'
-         : 'bg-neutral-200 text-muted hover:bg-neutral-300 dark:bg-night-line dark:text-muted-night dark:hover:bg-white/15'}`;
   const sub = (on) =>
     `relative pb-2 text-base font-semibold focus-visible:outline-2 focus-visible:outline-brand ${
-      on ? 'after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-brand' : 'text-muted dark:text-muted-night'}`;
+      on ? 'after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-current' : 'text-muted dark:text-muted-night'}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      <h1 className="border-b border-neutral-200 pb-4 text-3xl font-extrabold dark:border-night-line">{tx('Vé của tôi')}</h1>
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+      <PageHeader kicker={tx('Tài khoản')} title={tx('Vé của tôi')} />
 
-      <div className="grid grid-cols-2 gap-3 sm:flex" role="group" aria-label={tx('Lọc theo trạng thái đơn')}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={tx('Lọc theo trạng thái đơn')}>
         {STATES.map((s) => (
-          <button key={s.key} type="button" aria-pressed={state === s.key} onClick={() => setState(s.key)} className={pill(state === s.key)}>
+          <button key={s.key} type="button" aria-pressed={state === s.key} onClick={() => setState(s.key)} className={chip(state === s.key)}>
             {s.label}
           </button>
         ))}
       </div>
-      <div className="flex justify-center gap-10" role="group" aria-label={tx('Lọc theo thời gian')}>
+      <div className="flex gap-8 border-b border-black/10 px-1 dark:border-white/10" role="group" aria-label={tx('Lọc theo thời gian')}>
         <button type="button" aria-pressed={period === 'upcoming'} onClick={() => setPeriod('upcoming')} className={sub(period === 'upcoming')}>{tx('Sắp diễn ra')}</button>
         <button type="button" aria-pressed={period === 'ended'} onClick={() => setPeriod('ended')} className={sub(period === 'ended')}>{tx('Đã kết thúc')}</button>
       </div>
 
-      {msg && <p role="status" className="rounded-xl border border-brand px-4 py-3 text-sm">{msg}</p>}
+      {msg && <p role="status" className="rounded-2xl border border-black/15 px-4 py-3 text-sm dark:border-white/20">{msg}</p>}
 
       {list.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center text-muted dark:text-muted-night">
           <Icon name="ticket" className="h-12 w-12" />
           <p className="text-base">{tx('Bạn chưa có vé nào ở mục này.')}</p>
-          <Link to="/" className="font-semibold text-brand dark:text-brand-soft underline">{tx('Khám phá sự kiện')}</Link>
+          <Link to="/" className="font-semibold text-ink underline dark:text-ice">{tx('Khám phá sự kiện')}</Link>
         </div>
       ) : (
         <ul className="flex flex-col gap-4">

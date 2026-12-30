@@ -81,6 +81,7 @@
   "sale_starts_at": "2026-12-20 10:00:00",
   "status": "on_sale",
   "max_tickets_per_order": 4,
+  "seat_assignment": "payment_order",
   "allow_resale": true,
   "resale_max_price_pct": 100,
   "is_featured": true,

@@ -24,7 +24,7 @@ export default function VnpayReturn() {
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4 py-10 text-center">
-      <h1 className="text-2xl font-bold">{state.kind === 'loading' ? tx('Đang xử lý') : tx('Thanh toán chưa thành công')}</h1>
+      <h1 className="font-dot text-5xl leading-none md:text-6xl">{state.kind === 'loading' ? tx('Đang xử lý') : tx('Thanh toán chưa thành công')}</h1>
       <p role={state.kind === 'fail' ? 'alert' : 'status'} className="text-base">{state.text}</p>
       {state.kind === 'fail' && (
         <div className="flex flex-wrap justify-center gap-3">

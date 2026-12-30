@@ -95,9 +95,10 @@ export default function App() {
 
   return (
     <div className="site min-h-screen">
-      <div className="min-w-0">
-        <Header dark={dark} onToggleTheme={toggleTheme}
+      <Header dark={dark} onToggleTheme={toggleTheme}
           seasonMode={user?.role === 'admin' ? seasonMode : null} season={season} onSeason={changeSeason} />
+      {/* Content column, beside the fixed left menu on large screens */}
+      <div className="min-w-0 lg:pl-[var(--side)]">
         <main className="mx-auto max-w-[88rem] px-4 pb-12 pt-6 md:px-9">
           <div key={pathname} className="page-in">
           <Routes>

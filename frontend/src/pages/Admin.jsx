@@ -65,7 +65,7 @@ function Manager({ title, load, empty, toForm, save, remove, renderRow, renderFo
         </ul>
       </section>
       {form && (
-        <form onSubmit={submit} className={`${panel} flex flex-col gap-4 xl:sticky xl:top-24 xl:self-start`} aria-label={form.id ? 'Sửa' : 'Tạo mới'}>
+        <form onSubmit={submit} className={`${panel} flex flex-col gap-4 xl:sticky xl:top-6 xl:self-start`} aria-label={form.id ? 'Sửa' : 'Tạo mới'}>
           <h2 className="text-lg font-bold">{form.id ? 'Sửa' : 'Tạo mới'}</h2>
           <div className="grid gap-4 sm:grid-cols-2">{renderForm(form, (patch) => setForm((f) => ({ ...f, ...patch })))}</div>
           <div className="flex gap-3">

@@ -75,7 +75,7 @@ export default function BannerCarousel({ items, stats = [] }) {
   const line = 'block reveal [filter:none]';
   return (
     <section data-no-rv aria-roledescription="carousel" aria-label={tx('Sự kiện nổi bật')}
-      className="full-bleed relative -mt-28 flex min-h-[82dvh] flex-col items-center overflow-hidden px-4 pb-6 pt-32 text-white md:px-8"
+      className="full-bleed relative -mt-28 flex min-h-[64dvh] flex-col items-center overflow-hidden px-4 pb-6 pt-32 lg:-mt-6 lg:pt-14 text-white md:px-8"
       onPointerMove={(e) => {
         // move only the glow layer (a transform, no repaint)
         const spot = e.currentTarget.querySelector('.spotlight');
@@ -101,24 +101,24 @@ export default function BannerCarousel({ items, stats = [] }) {
         aria-label={ev ? tx('{v0} trên {length}: {title}', { v0: k + 1, length: n, title: ev.title }) : undefined}
         className="relative flex w-full max-w-[76rem] flex-1 flex-col items-center justify-center text-center">
         {ev && <div className="reveal mb-4" style={{ '--d': '0.05s' }}><BadgeRow className="bob" text={ev.headliner || tx('Đang mở bán')} /></div>}
-        <h2 className={`font-dot max-w-full leading-[1.02] ${long ? 'text-[clamp(2.75rem,7vw,6.75rem)]' : 'text-[clamp(3.25rem,9.5vw,9rem)]'}`}>
+        <h2 className={`font-dot max-w-full leading-[1.02] ${long ? 'text-[clamp(2.25rem,5vw,4.75rem)]' : 'text-[clamp(2.75rem,6.5vw,6.25rem)]'}`}>
           <span className={line} style={{ '--d': '0.12s' }}>{bold}</span>
           {thin && <span className={`${line} text-white/70`} style={{ '--d': '0.3s' }}>{thin}</span>}
         </h2>
         {ev && (
-          <p className="reveal mt-5 max-w-[44rem] text-lg leading-relaxed md:text-xl text-[#d0d0d0]/80" style={{ '--d': '0.28s' }}>
+          <p className="reveal mt-4 max-w-[40rem] text-base leading-relaxed md:text-lg text-[#d0d0d0]/80" style={{ '--d': '0.28s' }}>
             {[ev.venue_name, ev.venue_city].filter(Boolean).join(', ')} · {formatDate(ev.starts_at)}
             {ev.min_price != null && <> · {tx('Vé từ {price}', { price: formatPrice(ev.min_price) })}</>}
           </p>
         )}
         {ev && (
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
             <ArrowPill to={`/su-kien/${ev.slug}`} solid className="reveal reveal-pulse" style={{ '--d': '0.4s' }}>{tx('Mua vé ngay')}</ArrowPill>
             <ArrowPill to={`/su-kien/${ev.slug}/xem-thu`} className="reveal" style={{ '--d': '0.48s' }}>{tx('Xem thử Seatmap 3D')}</ArrowPill>
           </div>
         )}
         {n > 1 && (
-          <div className="reveal mt-5 flex items-center gap-3" style={{ '--d': '0.55s' }}>
+          <div className="reveal mt-4 flex items-center gap-3" style={{ '--d': '0.55s' }}>
             <button type="button" className={navBtn} onClick={() => go(-1)} aria-label={tx('Banner trước')}><Icon name="left" className="h-5 w-5" /></button>
             <div className="flex items-center gap-1.5">
               {items.map((e, i) => (
@@ -134,12 +134,12 @@ export default function BannerCarousel({ items, stats = [] }) {
       </div>
 
       {stats.length > 0 && (
-        <dl className="relative mt-8 grid w-full max-w-[57.5rem] grid-cols-2 gap-x-3 gap-y-5 text-center md:grid-cols-4">
+        <dl className="relative mt-6 grid w-full max-w-[57.5rem] grid-cols-2 gap-x-3 gap-y-5 text-center md:grid-cols-4">
           {stats.map((s, i) => (
             <div key={s.label} className="reveal flex flex-col items-center gap-1" style={{ '--d': `${0.5 + i * 0.08}s` }}>
-              <span className="font-dot text-2xl leading-none" aria-hidden="true">{s.icon}</span>
+              <span className="font-dot text-xl leading-none" aria-hidden="true">{s.icon}</span>
               <dt className="order-3 text-[0.8125rem] text-[#8e8e8e]">{s.label}</dt>
-              <dd className="order-2 text-[1.625rem] tabular-nums tracking-[-0.025em]">
+              <dd className="order-2 text-[1.375rem] tabular-nums tracking-[-0.025em]">
                 <CountUp value={s.value} digits={s.digits} suffix={s.suffix} delay={480 + i * 90} />
               </dd>
             </div>

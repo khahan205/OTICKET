@@ -25,7 +25,8 @@ const DEFAULTS = { season: 'auto' };
 
 router.get('/site-settings', async (_req, res) => {
   const [rows] = await pool.query('SELECT name, value FROM site_settings');
-  res.json({ ...DEFAULTS, ...Object.fromEntries(rows.map((r) => [r.name, r.value])) });
+  // Only public settings (internal markers such as "once:..." stay on the server)
+  res.json({ ...DEFAULTS, ...Object.fromEntries(rows.filter((r) => r.name in DEFAULTS).map((r) => [r.name, r.value])) });
 });
 
 router.put('/site-settings/season', requireAuth, requireRole('admin'), async (req, res) => {

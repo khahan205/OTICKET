@@ -107,14 +107,19 @@
 }
 .reveal-pulse { animation-name: pulse-in; }
 .slide-down { animation: slide-down 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes side-in { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+.side-in { animation: side-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .pop-in { animation: pop-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .slide-down, .pop-in { animation: none; opacity: 1; transform: none; filter: none; }
+  .reveal, .slide-down, .side-in, .pop-in { animation: none; opacity: 1; transform: none; filter: none; }
 }
 
 /* Full-bleed bands: as wide as the window even inside the centered content column */
 html, body { overflow-x: clip; }
-.full-bleed { width: 100vw; margin-left: calc(50% - 50vw); }
+/* Width of the fixed left menu on large screens; full-bleed blocks span the rest of the window */
+:root { --side: 0px; }
+@media (min-width: 64rem) { :root { --side: 13.5rem; } }
+.full-bleed { width: calc(100vw - var(--side)); margin-left: calc(50% - (100vw - var(--side)) / 2); }
 /* Photo bands that melt into the page background at the top and bottom (no hard edge, like the cover page) */
 .fade-edges {
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 84%, transparent 100%);

@@ -13,7 +13,7 @@ export default function Favorites() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-extrabold">{tx('Sự kiện quan tâm')}</h1>
+      <h1 className="font-dot text-5xl leading-none md:text-6xl">{tx('Sự kiện quan tâm')}</h1>
       {error && <p role="alert" className="text-sm">{error}</p>}
       {!items && !error && <VinylLoader label={tx('Đang tải…')} />}
       {items?.length === 0 && (

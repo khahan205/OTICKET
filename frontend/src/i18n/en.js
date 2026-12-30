@@ -685,6 +685,7 @@ export default {
   "Vé cũ bị vô hiệu (mã QR cũ không dùng được nữa). Người mua nhận một vé MỚI với mã mới, mang tên người mua.": "The old ticket is voided (its QR code no longer works). The buyer gets a NEW ticket with a new code in the buyer's name.",
   "Vé của bạn": "Your tickets",
   "Vé của bạn được khóa để tránh bị người khác xem hoặc chụp lại mã QR. Hãy tạo mã PIN 6 số, bạn sẽ dùng nó mỗi lần xem vé.": "Your tickets are locked so nobody else can see or photograph the QR code. Create a 6-digit PIN; you will use it every time you view your tickets.",
+  "Tài khoản": "Account",
   "Vé của tôi": "My tickets",
   "Vé không vào cổng được": "Ticket cannot be used at the gate",
   "Vé luyện tập · không có giá trị sử dụng": "Practice ticket · not valid for entry",

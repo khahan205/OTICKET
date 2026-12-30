@@ -10,7 +10,7 @@ import useCountdown from '../useCountdown.js';
 import { tx } from '../i18n.jsx';
 import { VinylLoader } from '../components/Concert.jsx';
 
-const card = 'rounded-2xl border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface';
+const card = 'rounded-[1.75rem] border border-black/10 bg-white dark:border-white/10 dark:bg-[#1c1c1f]';
 const EMPTY = { full_name: '', dob: '', id_number: '', email: '', phone: '' };
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -63,23 +63,23 @@ export default function HolderInfo() {
     <div className="flex flex-col gap-6">
       <Steps current={2} resale={order.kind === 'resale'} />
       <div>
-        <h1 className="text-2xl font-bold">{tx('Thông tin người nhận vé')}</h1>
+        <h1 className="font-dot text-5xl leading-none md:text-6xl">{tx('Thông tin người nhận vé')}</h1>
         <p className="mt-1 text-sm text-muted dark:text-muted-night">{tx('Đơn hàng')} {order.order_code}</p>
       </div>
 
       {left > 0 ? (
-        <p className="rounded-2xl border border-brand p-4 text-base">
+        <p className="rounded-2xl border border-brand/60 bg-brand/5 p-4 text-base">
           {tx('Chỗ của bạn đang được giữ, còn')} <b>{formatCountdown(left)}</b>{tx('. Hãy hoàn tất trước khi hết giờ.')}
         </p>
       ) : (
-        <p role="alert" className="rounded-2xl border border-brand p-4 text-base">
+        <p role="alert" className="rounded-2xl border border-brand/60 bg-brand/5 p-4 text-base">
           {tx('Đã hết thời gian giữ chỗ.')} <Link to={backTo} className="font-semibold underline">{tx('Chọn lại')}</Link>
         </p>
       )}
 
       <div className="flex flex-col gap-6 lg:flex-row">
         <form onSubmit={submit} className={`${card} flex min-w-0 flex-1 flex-col gap-5 p-6`} noValidate>
-          <div className="rounded-xl bg-neutral-100 p-4 text-sm dark:bg-night-line">
+          <div className="rounded-2xl bg-black/[0.04] p-4 text-sm dark:bg-white/5">
             <p className="font-semibold">{tx('Vé chính chủ')}</p>
             <p className="mt-1 text-muted dark:text-muted-night">
               {ticketCount > 1 ? tx('Cả {ticketCount} vé trong đơn', { ticketCount }) : tx('Vé')} {tx('sẽ mang tên người dưới đây. Khi vào cổng, ban tổ chức có thể')}

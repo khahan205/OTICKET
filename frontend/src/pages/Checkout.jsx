@@ -11,7 +11,7 @@ import useCountdown from '../useCountdown.js';
 import { tx, tmap } from '../i18n.jsx';
 import { VinylLoader } from '../components/Concert.jsx';
 
-const card = 'rounded-2xl border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface';
+const card = 'rounded-[1.75rem] border border-black/10 bg-white dark:border-white/10 dark:bg-[#1c1c1f]';
 const STATUS = tmap({ pending: 'Chờ thanh toán', paid: 'Đã thanh toán', cancelled: 'Đã hủy', expired: 'Đã hết hạn giữ chỗ', refunded: 'Đã hoàn tiền' });
 const METHODS = tmap([
   { code: 'card', label: 'Thẻ ngân hàng' },
@@ -41,7 +41,7 @@ function HolderBox({ holder, editTo }) {
 function PaymentQr({ order, method }) {
   const payload = `OTICKET-DEMO|${method}|${order.order_code}|${order.total_amount}`;
   return (
-    <div className="mt-5 flex flex-col items-center gap-5 rounded-xl border border-dashed border-neutral-300 p-5 sm:flex-row sm:items-start dark:border-night-line">
+    <div className="mt-5 flex flex-col items-center gap-5 rounded-2xl border border-dashed border-black/15 p-5 sm:flex-row sm:items-start dark:border-white/10">
       <QrCode value={payload} size={200} label={tx('Mã QR thanh toán mô phỏng cho đơn {order_code}', { order_code: order.order_code })} />
       <dl className="flex flex-col gap-2 text-sm">
         <p className="text-base font-semibold">{method === 'ewallet' ? tx('Quét bằng ứng dụng ví điện tử') : tx('Quét bằng ứng dụng ngân hàng')}</p>
@@ -125,9 +125,9 @@ export default function Checkout() {
     return (
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
         <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand text-white"><Icon name="check" className="h-8 w-8" /></span>
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#28282a] text-white dark:bg-white dark:text-black"><Icon name="check" className="h-8 w-8" /></span>
           <div>
-            <h1 className="text-2xl font-bold">{tx('Thanh toán thành công')}</h1>
+            <h1 className="font-dot text-5xl leading-none md:text-6xl">{tx('Thanh toán thành công')}</h1>
             <p className="text-sm text-muted dark:text-muted-night">
               {tx('Đơn hàng')} {order.order_code} {tx('· vé đã được phát hành')}{order.holder ? tx(' mang tên {full_name}', { full_name: order.holder.full_name }) : ''}
             </p>
@@ -147,17 +147,17 @@ export default function Checkout() {
     <div className="flex flex-col gap-6">
       {pending && <Steps current={3} resale={order.kind === 'resale'} />}
       <div>
-        <h1 className="text-2xl font-bold">{tx('Thanh toán')}</h1>
+        <h1 className="font-dot text-5xl leading-none md:text-6xl">{tx('Thanh toán')}</h1>
         <p className="mt-1 text-sm text-muted dark:text-muted-night">{tx('Đơn hàng')} {order.order_code} · {STATUS[expired ? 'expired' : order.status] || order.status}</p>
       </div>
 
       {expired && (
-        <p role="alert" className="rounded-2xl border border-brand p-4 text-base">
+        <p role="alert" className="rounded-2xl border border-brand/60 bg-brand/5 p-4 text-base">
           {tx('Đã hết thời gian giữ chỗ.')} <Link to={backTo} className="font-semibold underline">{tx('Chọn lại')}</Link>
         </p>
       )}
       {order.status === 'cancelled' && (
-        <p className="rounded-2xl border border-neutral-300 p-4 text-base dark:border-night-line">
+        <p className="rounded-2xl border border-black/15 p-4 text-base dark:border-white/10">
           {tx('Đơn hàng đã hủy.')} <Link to={backTo} className="font-semibold underline">{tx('Chọn lại')}</Link>
         </p>
       )}
@@ -165,7 +165,7 @@ export default function Checkout() {
       <div className="flex flex-col gap-6 lg:flex-row">
         {pending && (
           <div className="flex min-w-0 flex-1 flex-col gap-5">
-            <p className="rounded-2xl border border-brand p-4 text-base">
+            <p className="rounded-2xl border border-brand/60 bg-brand/5 p-4 text-base">
               {tx('Chỗ đang được giữ cho bạn, còn')} <b>{formatCountdown(left)}</b>.
             </p>
 
@@ -177,7 +177,7 @@ export default function Checkout() {
                 <p className="mt-2 text-sm text-muted dark:text-muted-night">
                   {tx('Thẻ ATM nội địa, thẻ quốc tế Visa/Master/JCB hoặc quét mã VNPay-QR bằng ứng dụng ngân hàng. Bạn sẽ được chuyển sang trang bảo mật của VNPay.')}
                 </p>
-                {payMsg && !gateway.simulation && <p role="alert" className="mt-4 rounded-xl border border-brand px-4 py-3 text-sm">{payMsg}</p>}
+                {payMsg && !gateway.simulation && <p role="alert" className="mt-4 rounded-2xl border border-brand/60 bg-brand/5 px-4 py-3 text-sm">{payMsg}</p>}
                 <button type="button" onClick={payVnpay} disabled={!!busy} className={`${btnPrimary} mt-5 disabled:opacity-50`}>
                   {busy === 'vnpay' ? tx('Đang chuyển sang VNPay…') : tx('Thanh toán {v0} với VNPay', { v0: formatPrice(order.total_amount) })}
                 </button>
@@ -191,14 +191,14 @@ export default function Checkout() {
                 <div role="group" aria-labelledby="pm" className="grid gap-3 sm:grid-cols-3">
                   {METHODS.map((m) => (
                     <button key={m.code} type="button" aria-pressed={method === m.code} onClick={() => setMethod(m.code)}
-                      className={`h-16 rounded-xl border-2 text-base font-semibold focus-visible:outline-2 focus-visible:outline-brand ${
-                        method === m.code ? 'border-brand bg-brand/10' : 'border-neutral-300 hover:bg-neutral-100 dark:border-night-line dark:hover:bg-night-line'}`}>
+                      className={`h-16 rounded-2xl border-2 text-base font-semibold focus-visible:outline-2 focus-visible:outline-brand ${
+                        method === m.code ? 'border-current bg-current/5' : 'border-black/15 hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/10'}`}>
                       {m.label}
                     </button>
                   ))}
                 </div>
                 {method === 'card' ? (
-                  <p className="mt-5 rounded-xl bg-neutral-100 p-4 text-sm dark:bg-night-line">
+                  <p className="mt-5 rounded-2xl bg-black/[0.04] p-4 text-sm dark:bg-white/5">
                     {tx('Bản demo không nhận thông tin thẻ.')} <b>{tx('Đừng nhập số thẻ thật')}</b> {tx('ở bất kỳ đâu trên trang này.')}
                   </p>
                 ) : (
@@ -210,7 +210,7 @@ export default function Checkout() {
                 <h2 id="gw" className="text-xl font-bold">{tx('Kết quả thanh toán (giả lập)')}</h2>
                 {gateway.vnpay && <p className="mt-1 text-sm text-muted dark:text-muted-night">{tx('Dành cho thử nghiệm. Tắt bằng PAYMENT_SIMULATION=off khi chạy thật.')}</p>}
                 <p className="mt-2 text-sm text-muted dark:text-muted-night">{tx('Không có tiền thật. Chọn kết quả bạn muốn mô phỏng:')}</p>
-                {payMsg && <p role="alert" className="mt-4 rounded-xl border border-brand px-4 py-3 text-sm">{payMsg}</p>}
+                {payMsg && <p role="alert" className="mt-4 rounded-2xl border border-brand/60 bg-brand/5 px-4 py-3 text-sm">{payMsg}</p>}
                 <div className="mt-5 flex flex-wrap gap-3">
                   <button type="button" onClick={() => pay('success')} disabled={!!busy} className={`${btnPrimary} disabled:opacity-50`}>
                     {busy === 'success' ? tx('Đang xử lý…') : tx('Mô phỏng thanh toán thành công {v0}', { v0: formatPrice(order.total_amount) })}

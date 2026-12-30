@@ -277,7 +277,32 @@ const STEPS = [
        SET oi.seat_label = CONCAT(oi.zone_name, ' · Vé đứng') WHERE vs.kind = 'standing'`,
     ],
   },
+  // One-time data changes (marked in site_settings so an admin can still switch zones back to "pick" later):
+  // seated zones of these concerts sell by quantity, seats assigned by payment order
+  quantityOnlyStep('atvncg-seating', 'anh-trai-vuot-ngan-chong-gai-2026-day-%', 'Anh Trai Vượt Ngàn Chông Gai'),
+  quantityOnlyStep('giua-mot-van-seating', 'giua-mot-van-tour-mo-rong%', 'Giữa Một Vạn Tour'),
 ];
+
+function quantityOnlyStep(key, slugLike, title) {
+  const marker = `once:${key}`;
+  return {
+    name: `${title}: khu ngồi chỉ chọn số lượng vé, xếp ghế theo thứ tự thanh toán`,
+    needed: async () => {
+      const [[r]] = await pool.query('SELECT COUNT(*) AS n FROM site_settings WHERE name = ?', [marker]);
+      return r.n === 0;
+    },
+    sql: [],
+    run: async () => {
+      await pool.query(
+        `UPDATE event_sections es
+           JOIN venue_sections vs ON vs.id = es.section_id
+           JOIN events e ON e.id = es.event_id
+         SET es.seat_assignment = 'payment_order'
+         WHERE e.slug LIKE ? AND vs.kind = 'seated' AND es.seat_assignment = 'pick'`, [slugLike]);
+      await pool.query("INSERT INTO site_settings (name, value) VALUES (?, 'done')", [marker]);
+    },
+  };
+}
 
 export async function migrate() {
   for (const step of STEPS) {
