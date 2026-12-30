@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import './config.js';
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,7 +81,8 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Không tìm thấy
 // Production: the backend also serves the built website (frontend/dist), so only ONE process is needed
 const DIST = process.env.FRONTEND_DIST
   || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'frontend', 'dist');
-if (isProd) {
+// Skipped when the site is hosted elsewhere (e.g. API-only deploy on Render, frontend on Vercel)
+if (isProd && fs.existsSync(path.join(DIST, 'index.html'))) {
   app.use(express.static(DIST, { index: false, maxAge: '7d', setHeaders: (res, file) => {
     if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
   } }));
