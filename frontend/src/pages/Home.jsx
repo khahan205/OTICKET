@@ -5,9 +5,10 @@ import BannerCarousel from '../components/BannerCarousel.jsx';
 import RibbonShowcase from '../components/RibbonShowcase.jsx';
 import AboutSection from './About.jsx';
 import BlogCard, { BLOG_LABEL } from '../components/BlogCard.jsx';
-import EventCard, { StubDate, TearLine } from '../components/EventCard.jsx';
+import EventCard, { StubDate } from '../components/EventCard.jsx';
+import { cardShell, photoBadge } from '../components/ui.js';
 import { ForYouGrid, useRecommendations } from '../components/ForYou.jsx';
-import { Equalizer, FlipCountdown, Tilt, VinylLoader } from '../components/Concert.jsx';
+import { Equalizer, FlipCountdown, VinylLoader } from '../components/Concert.jsx';
 import MembershipCard from '../components/MembershipCard.jsx';
 import Icon from '../components/Icon.jsx';
 import { ArrowPill, DisplayTitle, SectionHeader } from '../components/Display.jsx';
@@ -20,7 +21,7 @@ import { tx } from '../i18n.jsx';
 // The 3D stage hero needs three.js, so it is loaded on its own after the page shows
 
 const accent = 'text-brand dark:text-brand-soft';
-const sel = 'h-12 rounded-xl border border-neutral-300 bg-white px-4 text-sm focus-visible:outline-2 focus-visible:outline-brand dark:border-night-line dark:bg-night-surface';
+const sel = 'h-11 rounded-full border border-black/15 bg-white px-5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand dark:border-white/25 dark:bg-[#28282a] dark:text-[#c4c2c3]';
 const EMPTY = { hot: [], upcoming: [], newest: [], special: [], trending: [], resale: [], categories: [], stars: [], memberships: [], blog: [] };
 const blogPill = (on) => `h-10 shrink-0 rounded-full px-5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-white ${
   on ? 'bg-[#28282a] text-white dark:bg-white dark:text-black dark:shadow-[0_0_18px_rgb(255_255_255/0.25)]'
@@ -67,27 +68,24 @@ function Rail({ label, children }) {
 function PosterCard({ event, badge, live = false }) {
   return (
     <li className="w-44 shrink-0 snap-start py-2 sm:w-52">
-      <Link to={`/su-kien/${event.slug}`} className="glow-hover group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-        <Tilt className="rounded-2xl border border-neutral-200 bg-white dark:border-night-line dark:bg-night-surface">
-          <div className="relative overflow-hidden rounded-t-2xl">
-            <Img sources={posterSources(event)} seed={event.slug} alt="" className="aspect-[3/4] w-full transition-transform duration-500 group-hover:scale-105" />
-            {badge && (
-              <span className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-3 py-1 text-xs font-extrabold text-white shadow-lg">
-                {live ? <Equalizer className="h-3" /> : '✦'} {badge}
-              </span>
-            )}
+      <Link to={`/su-kien/${event.slug}`} className={cardShell}>
+        <div className="relative overflow-hidden rounded-[1.25rem]">
+          <Img sources={posterSources(event)} seed={event.slug} alt="" className="aspect-[3/4] w-full transition-transform duration-500 group-hover:scale-105" />
+          {badge && (
+            <span className={`${photoBadge} absolute bottom-3 left-1/2 -translate-x-1/2`}>
+              {live ? <Equalizer className="h-3" /> : '✦'} {badge}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 px-1 pb-1 pt-3">
+          <StubDate at={live ? event.starts_at : event.sale_starts_at} className="w-11" />
+          <div className="min-w-0 flex-1">
+            <p className="line-clamp-2 text-sm font-semibold leading-snug group-hover:underline">{event.title}</p>
+            <p className="truncate text-xs text-muted dark:text-muted-night">
+              {live ? `${event.venue_city} • ${formatShortDate(event.starts_at)}` : tx('Mở bán {v0}', { v0: formatDateTime(event.sale_starts_at) })}
+            </p>
           </div>
-          <TearLine />
-          <div className="flex items-center gap-2 p-2.5 pt-3.5">
-            <StubDate at={live ? event.starts_at : event.sale_starts_at} className="w-11 scale-90" />
-            <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 text-sm font-bold leading-snug group-hover:underline">{event.title}</p>
-              <p className="truncate text-xs text-muted dark:text-muted-night">
-                {live ? `${event.venue_city} • ${formatShortDate(event.starts_at)}` : tx('Mở bán {v0}', { v0: formatDateTime(event.sale_starts_at) })}
-              </p>
-            </div>
-          </div>
-        </Tilt>
+        </div>
       </Link>
     </li>
   );
@@ -108,10 +106,10 @@ function SaleTabs({ upcoming, newest }) {
       <SectionHead id="mo-ban" kicker={tx('Săn vé')} title={tx('Lịch mở bán')} thin={tx('Sắp tới & mới nhất')} />
       {next && tab === 'upcoming' && (
         <Link to={`/su-kien/${next.slug}`}
-          className="mb-5 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-[#161618] p-5 text-white ring-1 ring-white/10 hover:ring-brand/60 focus-visible:outline-2 focus-visible:outline-brand">
+          className="glow-hover mb-5 flex flex-wrap items-center justify-between gap-5 rounded-[1.75rem] bg-[#1c1c1f] p-5 text-white ring-1 ring-white/10 transition hover:ring-white/30 focus-visible:outline-2 focus-visible:outline-brand md:p-6">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-brand-soft">{tx('Đợt mở bán tiếp theo')}</p>
-            <p className="mt-1 line-clamp-2 text-xl font-extrabold leading-snug">{next.title}</p>
+            <p className="text-sm font-medium text-white/55">{tx('Đợt mở bán tiếp theo')}</p>
+            <p className="font-dot mt-1 line-clamp-2 text-3xl leading-tight md:text-4xl">{next.title}</p>
             <p className="text-sm text-neutral-400">{formatDateTime(next.sale_starts_at)}</p>
           </div>
           <FlipCountdown to={next.sale_starts_at} />
@@ -141,10 +139,10 @@ function Stars({ stars }) {
         {stars.map((s) => (
           <li key={`${s.kind}-${s.slug}`} className="shrink-0 snap-start">
             <Link to={`/?q=${encodeURIComponent(s.name)}`}
-              className="glow-hover flex w-36 flex-col items-center gap-2 rounded-2xl border border-brand/25 bg-white/50 p-3 hover:border-brand focus-visible:outline-2 focus-visible:outline-brand dark:bg-white/5">
-              <span className="rounded-full bg-gradient-to-br from-brand to-ice p-[3px]">
+              className="glow-hover flex w-36 flex-col items-center gap-2 rounded-[1.75rem] border border-black/10 bg-white p-3 transition-colors hover:border-black/25 focus-visible:outline-2 focus-visible:outline-brand dark:border-white/10 dark:bg-[#1c1c1f] dark:hover:border-white/25">
+              <span className="rounded-full bg-black/10 p-[3px] dark:bg-white/20">
                 <Img sources={s.kind === 'artist' ? artistSources({ ...s, image_url: s.image }) : [s.image]} seed={s.slug} alt=""
-                  className="h-24 w-24 rounded-full border-2 border-white dark:border-[#161618]" />
+                  className="h-24 w-24 rounded-full border-2 border-white dark:border-[#1c1c1f]" />
               </span>
               <span className="flex w-full items-center justify-center gap-1 text-sm font-semibold">
                 <span className="truncate">{s.name}</span>
@@ -212,10 +210,10 @@ function Resale({ items }) {
   return (
     <section aria-labelledby="ban-lai">
       <SectionHead id="ban-lai" kicker={tx('Lỡ đợt mở bán?')} title={tx('Vé bán lại')} thin={tx('Chính chủ')} more="/trang/chinh-sach-ban-lai-ve" />
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand/25 via-brand/10 to-ice/10 p-5 md:p-6">
+      <div className="relative overflow-hidden rounded-[2rem] border border-black/10 bg-white/60 p-5 dark:border-white/10 dark:bg-[#141416] md:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
           <div className="flex shrink-0 flex-col gap-2 lg:w-60">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-white shadow-lg" aria-hidden="true"><Icon name="repeat" className="h-8 w-8" /></span>
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#28282a] text-white dark:bg-white dark:text-black dark:shadow-[0_0_18px_rgb(255_255_255/0.25)]" aria-hidden="true"><Icon name="repeat" className="h-8 w-8" /></span>
             <p className="text-sm text-muted dark:text-muted-night">{tx('Giá không vượt mức trần của ban tổ chức. Người mua nhận vé mới mang tên mình.')}</p>
           </div>
           <div className="min-w-0 flex-1">
@@ -223,13 +221,15 @@ function Resale({ items }) {
               {items.map((e) => (
                 <li key={e.id} className="w-64 shrink-0 snap-start">
                   <Link to={`/su-kien/${e.slug}#ve-ban-lai`}
-                    className="glow-hover group flex h-full flex-col rounded-2xl border border-white/40 bg-white/70 p-2.5 backdrop-blur hover:border-brand focus-visible:outline-2 focus-visible:outline-brand dark:border-white/10 dark:bg-black/30">
-                    <Img sources={bannerSources(e)} seed={e.slug} alt="" className="aspect-video w-full rounded-xl" />
-                    <p className="mt-2 line-clamp-2 text-sm font-bold group-hover:underline">{e.title}</p>
-                    <p className="mt-auto flex items-center gap-1 pt-1 text-xs text-muted dark:text-muted-night">
+                    className={cardShell}>
+                    <span className="block overflow-hidden rounded-[1.25rem]">
+                      <Img sources={bannerSources(e)} seed={e.slug} alt="" className="aspect-video w-full transition-transform duration-500 group-hover:scale-105" />
+                    </span>
+                    <p className="mt-3 line-clamp-2 px-1 text-sm font-semibold group-hover:underline">{e.title}</p>
+                    <p className="mt-auto flex items-center gap-1 px-1 pt-1 text-xs text-muted dark:text-muted-night">
                       <Icon name="pin" className="h-4 w-4" /> {e.venue_city} • {formatShortDate(e.starts_at)}
                     </p>
-                    <p className={`text-xs font-bold ${accent}`}>{e.resale_count} {tx('vé đang bán lại')}</p>
+                    <p className="px-1 pb-1 pt-1 text-xs font-semibold">{e.resale_count} {tx('vé đang bán lại')}</p>
                   </Link>
                 </li>
               ))}
@@ -382,8 +382,7 @@ function AllEvents({ q, category, sort, cats, update }) {
   return (
     <section aria-labelledby="all-events" className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/15 text-brand dark:text-brand-soft" aria-hidden="true"><Icon name="explore" className="h-5 w-5" /></span>
-        <h2 id="all-events" className="mr-3 text-xl font-bold">{heading}</h2>
+        <h2 id="all-events" className="font-dot mr-3 text-5xl leading-none md:text-6xl">{heading}</h2>
         <div className="flex-1" />
         <select aria-label={tx('Sắp xếp')} value={sort} onChange={(e) => update('sort', e.target.value === 'soonest' ? '' : e.target.value)} className={sel}>
           <option value="soonest">{tx('Sắp diễn ra')}</option>
@@ -399,7 +398,7 @@ function AllEvents({ q, category, sort, cats, update }) {
       </div>
 
       {list.error && (
-        <div role="alert" className="rounded-2xl border border-brand p-5 text-sm">
+        <div role="alert" className="rounded-[1.75rem] border border-brand/60 bg-brand/5 p-5 text-sm">
           <p className="font-semibold">{tx('Chưa tải được danh sách sự kiện')}</p>
           <p className="mt-1 text-muted dark:text-muted-night">{list.error}{tx('. Kiểm tra backend đã chạy (npm run dev trong thư mục backend) và MySQL đã bật.')}</p>
         </div>
