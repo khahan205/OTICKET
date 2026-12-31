@@ -23,7 +23,6 @@ import payments from './routes/payments.js';
 import blog from './routes/blog.js';
 import favorites from './routes/favorites.js';
 import memberships from './routes/memberships.js';
-import show from './routes/show.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -66,7 +65,6 @@ app.use('/api/auth', authRoutes);
 app.use('/api', lookups);
 app.use('/api/events', seats);
 app.use('/api/events', events);
-app.use('/api/events', show);
 app.use('/api/orders', orders);
 app.use('/api/tickets', tickets);
 app.use('/api', resale);
