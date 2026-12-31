@@ -338,6 +338,39 @@ function stickGeometry() {
 }
 const STICK_TIP = -0.75;
 
+// Far-away versions of the same shapes: a full hall is thousands of people, most of them a few pixels tall
+const FAR_FROM = 14; // meters from the viewer
+const mergeParts = (parts) => {
+  const merged = mergeGeometries(parts);
+  for (const g of parts) g.dispose();
+  return merged;
+};
+const farTorso = () => [
+  new THREE.CylinderGeometry(0.2, 0.15, 0.62, 7, 1, true).translate(0, 0.05, 0),
+  new THREE.SphereGeometry(0.2, 7, 2, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.33, 0),
+];
+const farLimb = (r, len) => new THREE.CylinderGeometry(r, r, len, 4, 1, true);
+const farPersonGeometry = () => mergeParts([...farTorso(), farLimb(0.075, 0.63).translate(-0.085, -0.55, 0), farLimb(0.075, 0.63).translate(0.085, -0.55, 0)]);
+const farSeatedGeometry = () => mergeParts([...farTorso(), ...[-0.09, 0.09].flatMap((x) => [
+  farLimb(0.078, 0.48).rotateX(Math.PI / 2).translate(x, -0.26, -0.2), farLimb(0.07, 0.48).translate(x, -0.5, -0.4)])]);
+
+// Instances drawn with a detailed shape for the first `cut` indices and a simple one for the rest
+function crowdMesh(near, far, material, capacity) {
+  const a = new THREE.InstancedMesh(near, material, Math.max(1, capacity));
+  const b = new THREE.InstancedMesh(far, material, Math.max(1, capacity));
+  a.frustumCulled = b.frustumCulled = false;
+  let cut = 0;
+  return {
+    meshes: [a, b],
+    setCut(n) { cut = n; },
+    setCount(n) { a.count = Math.min(n, cut); b.count = Math.max(0, n - cut); },
+    setMatrixAt(i, m) { if (i < cut) a.setMatrixAt(i, m); else b.setMatrixAt(i - cut, m); },
+    setColorAt(i, c) { if (i < cut) a.setColorAt(i, c); else b.setColorAt(i - cut, c); },
+    flushMatrices() { a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; },
+    flushColors() { for (const m of [a, b]) if (m.instanceColor) m.instanceColor.needsUpdate = true; },
+  };
+}
+
 // Flat floor shaped like a polygon (meters) placed at height y
 function floorShape(poly, color, y) {
   const shape = new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(x, -z)));
@@ -821,17 +854,16 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   }
 
   // ---- Audience (and lightsticks in their hands) ----
-  const bodyGeo = personGeometry();
-  const headGeo = new THREE.SphereGeometry(0.115, 10, 8);
+  const cloth = () => new THREE.MeshLambertMaterial({ color: 0xffffff });
   const standingCount = seats.filter((s) => s.kind === 'standing').length;
-  const bodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, standingCount));
-  const sitters = new THREE.InstancedMesh(seatedGeometry(), new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, seats.length - standingCount));
-  const heads = new THREE.InstancedMesh(headGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, seats.length));
-  const arms = new THREE.InstancedMesh(armGeometry(), new THREE.MeshLambertMaterial({ color: 0xffffff }), Math.max(1, seats.length * 2));
+  const bodies = crowdMesh(personGeometry(), farPersonGeometry(), cloth(), standingCount);
+  const sitters = crowdMesh(seatedGeometry(), farSeatedGeometry(), cloth(), seats.length - standingCount);
+  const heads = crowdMesh(new THREE.SphereGeometry(0.115, 10, 8), new THREE.SphereGeometry(0.115, 6, 4), cloth(), seats.length);
+  const arms = crowdMesh(armGeometry(), farLimb(0.055, 0.53).translate(0, -0.28, 0), cloth(), seats.length * 2);
   const stickMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const stickMeshes = new THREE.InstancedMesh(stickGeometry(), stickMat, Math.max(1, seats.length));
   const sticks = particles(Math.max(1, seats.length), 0.26, glow); // glow at the stick tips
-  scene.add(bodies, sitters, heads, arms, stickMeshes, sticks.pts);
+  scene.add(...[bodies, sitters, heads, arms].flatMap((m) => m.meshes), stickMeshes, sticks.pts);
   const pose = new THREE.Object3D();
   pose.rotation.order = 'YXZ'; // turn to face the stage last
   const tip = new THREE.Vector3();
@@ -861,10 +893,19 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
       people.push({
         x: s.x + fx0 * ahead + (rnd(s.id + 9) - 0.5) * jitter, z: s.y + fy0 * ahead + (rnd(s.id + 5) - 0.5) * jitter,
         base: s.z + (standing ? 0.9 : SEATED_HIP), headUp: standing ? 0.72 : 0.66, standing, yaw: yawOf([fx0, fy0]),
+        near: viewer ? Math.hypot(s.x - viewer.x, s.y - viewer.y) < FAR_FROM : false,
         stick: rnd(s.id + 13) < theme.sticks, side: rnd(s.id + 17) < 0.5 ? -1 : 1,
         phase: rnd(s.id + 1) * 6.28, color: PALETTE[Math.floor(rnd(s.id + 3) * PALETTE.length)], skin: skin[Math.floor(rnd(s.id + 7) * skin.length)],
       });
     }
+    // Nearby people first: they get the detailed shapes
+    people.sort((a, b) => b.near - a.near);
+    const near = people.filter((p) => p.near);
+    const nearStanding = near.filter((p) => p.standing).length;
+    bodies.setCut(nearStanding);
+    sitters.setCut(near.length - nearStanding);
+    heads.setCut(near.length);
+    arms.setCut(near.length * 2);
     let nStand = 0;
     let nSit = 0;
     people.forEach((p, i) => {
@@ -875,11 +916,11 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
       arms.setColorAt(i * 2, col.set(p.color)); // sleeves
       arms.setColorAt(i * 2 + 1, col);
     });
-    bodies.count = nStand;
-    sitters.count = nSit;
-    heads.count = people.length;
-    arms.count = people.length * 2;
-    for (const m of [bodies, sitters, heads, arms]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    bodies.setCount(nStand);
+    sitters.setCount(nSit);
+    heads.setCount(people.length);
+    arms.setCount(people.length * 2);
+    for (const m of [bodies, sitters, heads, arms]) m.flushColors();
     placePeople(0);
   }
   // Arm on side s (-1 left, 1 right) of person p: raised = waving a lightstick over the head,
@@ -931,8 +972,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
         k += 1;
       }
     });
-    bodies.instanceMatrix.needsUpdate = sitters.instanceMatrix.needsUpdate = true;
-    heads.instanceMatrix.needsUpdate = arms.instanceMatrix.needsUpdate = true;
+    for (const m of [bodies, sitters, heads, arms]) m.flushMatrices();
     stickMeshes.count = k;
     stickMeshes.instanceMatrix.needsUpdate = true;
     sticks.geo.setDrawRange(0, k);
@@ -1081,7 +1121,8 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
       stickBoost = (0.55 + 0.45 * level) * (1 + flash * 0.3);
     }
     // during the scripted concert the screens refresh faster so they can flash on the beat
-    if (!reducedMotion && led.texture && t - lastLed > (show ? 0.05 : 0.1)) { led.draw(t, show); for (const c of castleAnim) c.draw(t); lastLed = t; }
+    const ledHidden = volcanoSet && videoWindow.visible; // the video covers the only wall using this picture
+    if (!reducedMotion && led.texture && !ledHidden && t - lastLed > (show ? 0.05 : 0.1)) { led.draw(t, show); for (const c of castleAnim) c.draw(t); lastLed = t; }
     if (!reducedMotion && frame % 2 === 0) placePeople(t);
     if (!reducedMotion) for (const [o, speed] of spin) o.rotation.y = t * speed;
 

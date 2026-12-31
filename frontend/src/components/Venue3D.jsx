@@ -61,7 +61,7 @@ const Venue3D = forwardRef(function Venue3D({
     const mount = mountRef.current;
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: Boolean(videoRef), powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({ antialias: false, alpha: Boolean(videoRef), powerPreference: 'high-performance' });
     } catch {
       setStatus('unsupported');
       return undefined;
@@ -90,8 +90,8 @@ const Venue3D = forwardRef(function Venue3D({
     camera.rotation.order = 'YXZ';
 
     // Post-processing: bloom makes LEDs, lasers, lamps and lightsticks glow like a real show.
-    // Multisampled HDR target so edges stay smooth; bloom works at a lower pixel ratio to stay cheap.
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    // Multisampled HDR target so edges stay smooth (the canvas itself needs no antialiasing).
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: show ? 2 : 4 });
     const composer = new EffectComposer(renderer, target);
     composer.setPixelRatio(Math.min(dpr, 1.5));
     composer.addPass(new RenderPass(built.scene, camera));
@@ -103,6 +103,10 @@ const Venue3D = forwardRef(function Venue3D({
         blendSrc: m.premultipliedAlpha ? THREE.OneFactor : THREE.SrcAlphaFactor, blendDst: THREE.OneFactor,
         blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       });
+    }
+    if (show) { // the glow is blurry anyway: compute it at half size during the concert
+      const setBloomSize = bloom.setSize.bind(bloom);
+      bloom.setSize = (w, h) => setBloomSize(Math.ceil(w / 2), Math.ceil(h / 2));
     }
     composer.addPass(bloom);
     const output = new OutputPass();
@@ -186,6 +190,38 @@ const Venue3D = forwardRef(function Venue3D({
       v.style.transform = `matrix3d(${[e[0], e[1], 0, e[3], e[4], e[5], 0, e[7], 0, 0, 1, 0, e[12], e[13], 0, e[15]].map((n) => n.toFixed(8)).join(',')})`;
     };
 
+    // Concert only: keep it smooth on weak graphics cards. While frames are slow, draw fewer pixels (never below 55%).
+    let quality = 1;
+    let lastFrame = 0;
+    let settleUntil = performance.now() + 1500; // ignore the loading hiccups
+    let frames = [];
+    let fastRuns = 0;
+    let retries = 2; // a short slowdown must not leave the picture soft for good
+    const setQuality = (q) => {
+      quality = q;
+      renderer.setPixelRatio(Math.min(dpr, 1.5) * q);
+      composer.setPixelRatio(Math.min(dpr, 1.5) * q);
+    };
+    const watchSpeed = () => {
+      const now = performance.now();
+      const ms = now - lastFrame;
+      lastFrame = now;
+      if (now < settleUntil || ms > 500) return;
+      frames.push(ms);
+      if (frames.length < 24) return;
+      const avg = frames.sort((a, b) => a - b).slice(2, -2).reduce((a, b) => a + b, 0) / (frames.length - 4);
+      frames = [];
+      if (avg > 24 && quality > 0.55) {
+        setQuality(Math.max(0.55, quality * (avg > 40 ? 0.7 : 0.85)));
+        settleUntil = now + 400;
+        fastRuns = 0;
+      } else if (avg < 17.5 && quality < 1 && retries > 0) {
+        fastRuns += 1;
+        if (fastRuns >= 12) { setQuality(Math.min(1, quality / 0.85)); retries -= 1; fastRuns = 0; settleUntil = now + 400; }
+      } else fastRuns = 0;
+    };
+    if (show) setQuality(1);
+
     const clock = new THREE.Clock();
     const info = built.stageInfo;
     const focus = new THREE.Vector3(info.x, info.y + 2.5, info.z);
@@ -196,6 +232,7 @@ const Venue3D = forwardRef(function Venue3D({
     const tick = () => {
       raf = requestAnimationFrame(tick);
       if (document.hidden) return;
+      if (show) watchSpeed();
       const t = clock.getElapsedTime();
       const state = show?.current?.() || null;
       built.setShow(state);

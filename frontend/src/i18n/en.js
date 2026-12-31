@@ -979,4 +979,7 @@ export default {
   "Đưa video về góc": "Move video to the corner",
   "Chiếu video lên LED": "Show video on the stage screen",
   "Video có quảng cáo hoặc chưa chạy? Đưa video về góc để bấm trực tiếp.": "Ad showing or video not playing? Move it to the corner to click on it.",
+  "Thu nhỏ": "Exit full screen",
+  "Ẩn điều khiển": "Hide controls",
+  "Hiện điều khiển": "Show controls",
 };

@@ -8,7 +8,8 @@ import { STICK_COLORS, defaultStickColor } from '../lib/venueScene.js';
 import { DEFAULT_BPM, DEFAULT_LENGTH, PART_NAMES, formatClock, showAt, youtubeId } from '../lib/concertShow.js';
 import { tx } from '../i18n.jsx';
 
-const panel = 'rounded-2xl border border-white/15 bg-black/60 backdrop-blur';
+// No backdrop blur here: blurring a moving 3D scene on every frame is very slow on weak graphics cards
+const panel = 'rounded-2xl border border-white/15 bg-black/70';
 const btn = 'flex h-11 items-center justify-center gap-2 rounded-full border border-white/25 px-4 text-sm font-semibold hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40';
 const PART_STARTS = [0, 0.06, 0.25, 0.32, 0.55, 0.68, 0.92];
 const PRE_SHOW = { idle: true, level: 0.22, speed: 0.3, beat: 0, lasers: false, sparks: false, fireworks: false, strobe: false, tint: null };
@@ -50,6 +51,10 @@ export default function Concert3D() {
   const playerBox = useRef(null); // holds the player: in the corner, or behind the clear window of the stage screen
   const cornerSlot = useRef(null);
   const [onLed, setOnLed] = useState(true);
+  const rootRef = useRef(null);
+  const [bare, setBare] = useState(false); // controls hidden, only the concert is visible
+  const [full, setFull] = useState(false); // browser full screen
+  const [awake, setAwake] = useState(true); // the pointer moved recently
   const clock = useRef({ base: 0, since: 0, running: false }); // used when no song is linked
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -106,6 +111,7 @@ export default function Concert3D() {
     pendingPlay.current = false;
     clock.current = { base: 0, since: performance.now(), running: phaseRef.current === 'playing' };
     setSongError(message);
+    setBare(false); // the message is in the song panel
   };
 
   // Create the YouTube player (kept visible in the corner, as YouTube requires)
@@ -190,10 +196,35 @@ export default function Concert3D() {
     setVideoId(id);
   };
 
+  // Full screen also hides the controls; leaving it (button or Esc) brings them back
+  const canFull = Boolean(document.fullscreenEnabled);
+  const toggleFull = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (canFull) rootRef.current?.requestFullscreen().catch(() => { /* refused by the browser */ });
+  };
+  useEffect(() => {
+    const onChange = () => { const on = Boolean(document.fullscreenElement); setFull(on); setBare(on); };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+  // With the controls hidden, the last buttons and the mouse pointer fade out until the pointer moves again
+  useEffect(() => {
+    setAwake(true);
+    if (!bare) return undefined;
+    let id = setTimeout(() => setAwake(false), 2500);
+    const wake = () => { setAwake(true); clearTimeout(id); id = setTimeout(() => setAwake(false), 2500); };
+    const names = ['pointermove', 'pointerdown', 'keydown'];
+    for (const n of names) window.addEventListener(n, wake);
+    return () => { clearTimeout(id); for (const n of names) window.removeEventListener(n, wake); };
+  }, [bare]);
+
   const backPath = data ? `/su-kien/${data.event.slug}` : '/';
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') navigate(backPath);
+      const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range';
+      if (e.key === 'Escape') { if (bare) setBare(false); else if (!document.fullscreenElement) navigate(backPath); }
+      else if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'h') setBare((v) => !v);
+      else if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'f') toggleFull();
       else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); (phaseRef.current === 'playing' ? pause : play)(); }
     };
     window.addEventListener('keydown', onKey);
@@ -202,7 +233,7 @@ export default function Concert3D() {
 
   // While the show runs the song plays on the stage screen; before and after it, or on request, in the corner.
   // Only the style changes: moving the element in the page would reload the video.
-  const ledOn = onLed && withSong && (phase === 'playing' || phase === 'paused');
+  const ledOn = (onLed || bare) && withSong && (phase === 'playing' || phase === 'paused');
   useLayoutEffect(() => {
     const el = playerBox.current;
     if (!el) return;
@@ -222,14 +253,14 @@ export default function Concert3D() {
   const partName = phase === 'idle' ? tx('Chờ mở màn') : phase === 'ended' ? tx('Show đã kết thúc') : tx(PART_NAMES[ui.part]);
 
   return (
-    <div className={shell}>
+    <div ref={rootRef} className={`${shell} ${bare && !awake ? 'cursor-none' : ''}`}>
       <div ref={playerBox} className="absolute origin-top-left overflow-hidden bg-black" style={{ visibility: 'hidden' }} />
       <Venue3D venue={data.venue} event={data.event} zones={data.zones} seats={seats} seat={seat} crowd="full" effects={effects}
         show={showRef} camera={cam} videoRef={playerBox} videoOn={ledOn} wheelZoom={cam === 'seat'}
         label={tx('Concert 3D {title}. Ánh sáng, laser và pháo hoa chạy theo kịch bản của show.', { title: data.event.title })} />
 
       {/* Top left: event + current part */}
-      <div className={`${panel} absolute left-4 top-4 flex max-w-[calc(100%-7rem)] items-center gap-3 p-2.5 pr-5 md:left-8 md:top-6`}>
+      <div className={`${panel} absolute left-4 top-4 max-w-[calc(100%-8.5rem)] items-center gap-3 p-2.5 pr-5 md:left-8 md:top-6 md:max-w-[calc(100%-34rem)] ${bare ? 'hidden' : 'flex'}`}>
         <Link to={backPath} aria-label={tx('Quay lại trang sự kiện')} className={`${btn} w-11 shrink-0 px-0`}><Icon name="left" /></Link>
         <div className="min-w-0">
           <p className="text-xs uppercase tracking-[0.18em] text-white/55">{tx('Concert 3D')}</p>
@@ -237,7 +268,20 @@ export default function Concert3D() {
           <p className="truncate text-sm text-white/70" aria-live="polite">{partName}</p>
         </div>
       </div>
-      <Link to={backPath} className={`${btn} ${panel} absolute right-4 top-4 md:right-8 md:top-6`}>{tx('Thoát')}</Link>
+      {/* Top right: full screen, hide / show the controls, exit (phones use the back arrow) */}
+      <div className={`absolute right-4 top-4 z-20 flex gap-2 transition-opacity duration-500 has-[:focus-visible]:opacity-100 md:right-8 md:top-6 ${bare && !awake ? 'opacity-0' : ''}`}>
+        {canFull && (
+          <button type="button" onClick={toggleFull} title={`${full ? tx('Thu nhỏ') : tx('Toàn màn hình')} (F)`} aria-label={full ? tx('Thu nhỏ') : tx('Toàn màn hình')}
+            className={`${btn} ${panel} w-11 !rounded-full !px-0 md:w-auto md:!px-4`}>
+            <Icon name={full ? 'shrink' : 'expand'} className="h-5 w-5" /><span className="hidden md:inline">{full ? tx('Thu nhỏ') : tx('Toàn màn hình')}</span>
+          </button>
+        )}
+        <button type="button" onClick={() => setBare((v) => !v)} title={`${bare ? tx('Hiện điều khiển') : tx('Ẩn điều khiển')} (H)`} aria-label={bare ? tx('Hiện điều khiển') : tx('Ẩn điều khiển')}
+          className={`${btn} ${panel} w-11 !rounded-full !px-0 md:w-auto md:!px-4`}>
+          <Icon name={bare ? 'eye' : 'eyeOff'} className="h-5 w-5" /><span className="hidden md:inline">{bare ? tx('Hiện điều khiển') : tx('Ẩn điều khiển')}</span>
+        </button>
+        {!bare && <Link to={backPath} className={`${btn} ${panel} !rounded-full max-md:hidden`}>{tx('Thoát')}</Link>}
+      </div>
 
       {/* Start overlay */}
       {phase === 'idle' && (
@@ -268,7 +312,7 @@ export default function Concert3D() {
 
       {/* Bottom: time line + controls */}
       {/* on phones the start / end screen takes this place */}
-      <div className={`absolute bottom-4 left-4 right-4 flex-col gap-3 md:bottom-6 md:left-8 md:right-[16.5rem] md:flex ${phase === 'idle' || phase === 'ended' ? 'hidden' : 'flex'}`}>
+      <div className={`absolute bottom-4 left-4 right-4 flex-col gap-3 md:bottom-6 md:left-8 md:right-[16.5rem] ${bare ? 'hidden' : phase === 'idle' || phase === 'ended' ? 'hidden md:flex' : 'flex'}`}>
         <div className={`${panel} p-3`}>
           <div className="relative h-8">
             <input type="range" min="0" max={Math.round(ui.duration)} step="1" value={Math.round(ui.time)}
@@ -316,7 +360,7 @@ export default function Concert3D() {
       </div>
 
       {/* Bottom right: the song, and the player when it is not on the stage screen */}
-      <div className={`${panel} absolute right-4 top-[6.75rem] w-[13.5rem] p-2.5 md:bottom-6 md:right-8 md:top-auto`}>
+      <div className={`${panel} absolute right-4 top-[6.75rem] w-[13.5rem] p-2.5 md:bottom-6 md:right-8 md:top-auto ${bare ? 'hidden' : ''}`}>
         <form onSubmit={applySong} className="flex flex-col gap-2">
           <label htmlFor="song" className="text-xs font-semibold text-white/70">{tx('Nhạc từ YouTube')}</label>
           <div className="flex gap-1.5">
