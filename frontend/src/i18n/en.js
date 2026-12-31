@@ -910,7 +910,7 @@ export default {
   "← Luyện săn vé": "← Ticket rush practice",
   "◆ SẮP MỞ BÁN": "◆ COMING SOON",
   "● ĐANG MỞ BÁN": "● ON SALE NOW",
-  "TP. Hồ Chí Minh, Việt Nam": "Ho Chi Minh City, Vietnam",
+  "140 Nguyễn Văn Thủ, Phường Tân Định, TP.HCM": "140 Nguyen Van Thu, Tan Dinh Ward, Ho Chi Minh City",
   "Trang bạn tìm không tồn tại hoặc đã được chuyển đi.": "The page you are looking for does not exist or has moved.",
   "Máy chủ có thể đang khởi động, vui lòng tải lại trang sau ít giây.": "The server may be starting up, please reload the page in a few seconds.",
   "Cần hỗ trợ, vui lòng liên hệ {email} hoặc hotline {hotline}.": "Need help? Contact {email} or call {hotline}.",
