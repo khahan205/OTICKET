@@ -194,8 +194,10 @@ function startGlass(THREE, RoundedBoxGeometry, hero, canvas, getSlide) {
     const visH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
     const visW = visH * camera.aspect;
     const mobile = W < 768 || W / H < 1;
-    pivot.position.set(((mobile ? 0.5 : 0.517) - 0.5) * visW, (0.5 - (mobile ? 0.45 : 0.488)) * visH, 0);
-    const px = Math.min(H * 0.44, W * (mobile ? 0.45 : 0.29));
+    // Centred on the headline block (same free band as drawHeadline), a little smaller than the text
+    const band = ((mobile ? 96 : 118) + H - (mobile ? 230 : 170)) / 2 / H;
+    pivot.position.set(((mobile ? 0.5 : 0.517) - 0.5) * visW, (0.5 - band) * visH, 0);
+    const px = Math.min(H * 0.36, W * (mobile ? 0.37 : 0.235));
     pivot.scale.setScalar((px / H) * visH);
   };
 
