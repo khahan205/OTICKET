@@ -982,4 +982,6 @@ export default {
   "Thu nhỏ": "Exit full screen",
   "Ẩn điều khiển": "Hide controls",
   "Hiện điều khiển": "Show controls",
+  "Chỉ chiếu LED giữa": "Center screen only",
+  "Chiếu lên tất cả LED": "Show on all screens",
 };

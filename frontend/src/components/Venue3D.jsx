@@ -6,28 +6,29 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildVenueScene } from '../lib/venueScene.js';
 import { volcanoPlan } from '../lib/volcanoStage.js';
-import { MAX_PITCH, MAX_YAW_OFFSET, MIN_PITCH, baseAngles, clamp, eyeOf } from '../lib/viewRig.js';
+import { MAX_PITCH, MAX_YAW_OFFSET, MIN_PITCH, baseAngles, clamp, eyeOf, personScale } from '../lib/viewRig.js';
 import { tx } from '../i18n.jsx';
 
 const TWEEN_MS = 700;
 const FOV = 62;
 const RESET_MS = 500;
-export const VIDEO_W = 640; // size of the video element while it is on the stage screen (px)
-export const VIDEO_H = 360;
 const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2);
 
 // 3D canvas: the camera sits exactly at the seat, the viewer drags / swipes / uses arrow keys to look around.
 // Concert mode: `show` is a ref whose .current() returns the scripted light state each frame (or null),
-// `videoRef` is an element lying under the canvas; while `videoOn`, it is fitted to the main stage screen.
+// `videoRef.current` lists elements lying under the canvas, one per stage screen (main screen first). Those with
+// data-on="1" are fitted to their screen. `onScreens(sizes)` reports the screens of the stage: [{ w, h }] in meters.
 // `camera="orbit"` flies the camera slowly around the front of the stage instead of sitting at the seat.
 const Venue3D = forwardRef(function Venue3D({
   venue: venueIn, event, zones: zonesIn, seats: seatsIn, seat: seatIn, crowd, label, effects, wheelZoom = true, show, camera: camMode = 'seat',
-  videoRef, videoOn = false,
+  videoRef, onScreens,
 }, ref) {
   // Some stage sets place the audience more precisely than the 2D seatmap artwork
   const { venue, zones, seats } = useMemo(() => {
     const plain = { venue: venueIn, zones: zonesIn, seats: seatsIn };
-    return venueIn.set === 'volcano' ? volcanoPlan(plain) : plain;
+    if (venueIn.set === 'volcano') return volcanoPlan(plain);
+    if (venueIn.set === 'castle') return { ...plain, venue: { ...venueIn, stage: { ...venueIn.stage, width: Math.max(38, venueIn.stage.width) } } }; // room for the larger screens
+    return plain;
   }, [venueIn, zonesIn, seatsIn]);
   const seat = useMemo(() => (seats === seatsIn ? seatIn : seats.find((s) => s.id === seatIn.id) || seatIn), [seats, seatsIn, seatIn]);
   const mountRef = useRef(null);
@@ -41,8 +42,6 @@ const Venue3D = forwardRef(function Venue3D({
   effectsRef.current = effects;
   const modeRef = useRef(camMode);
   modeRef.current = camMode;
-  const videoOnRef = useRef(videoOn);
-  videoOnRef.current = videoOn;
   const [status, setStatus] = useState('loading'); // loading | ready | unsupported
 
   useImperativeHandle(ref, () => ({
@@ -84,6 +83,7 @@ const Venue3D = forwardRef(function Venue3D({
       venue, event, zones, seats, crowd: crowdRef.current, viewerSeatId: seatRef.current.id, reducedMotion: reduced,
     });
     sceneRef.current = built;
+    onScreens?.(built.screens.map(({ w, h }) => ({ w, h })));
     if (effectsRef.current) built.setEffects(effectsRef.current);
 
     const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
@@ -120,7 +120,7 @@ const Venue3D = forwardRef(function Venue3D({
     let tween = null;
 
     r.goTo = (s, immediate) => {
-      const eye = eyeOf(s);
+      const eye = eyeOf(s, personScale(venue));
       const a = baseAngles(eye, venue.stage);
       const to = { x: eye.x, y: eye.y, z: eye.z, yaw: a.yaw, pitch: a.pitch };
       if (immediate) { Object.assign(cur, to); tween = null; } else tween = { from: { ...cur }, to, start: performance.now() };
@@ -172,22 +172,33 @@ const Venue3D = forwardRef(function Venue3D({
     if (wheelZoom) el.addEventListener('wheel', onWheel, { passive: false });
     el.addEventListener('keydown', onKey);
 
-    // Fit the video element to the stage screen with the same perspective as the 3D camera
-    const toCss = new THREE.Matrix4(), step = new THREE.Matrix4();
+    // Fit every video element to its stage screen with the same perspective as the 3D camera
+    const view = new THREE.Matrix4(), toCss = new THREE.Matrix4(), step = new THREE.Matrix4(), middle = new THREE.Vector3();
     const placeVideo = () => {
-      const v = videoRef?.current;
-      built.setVideo(Boolean(v && videoOnRef.current));
-      if (!v || !videoOnRef.current) return;
-      const w = mount.clientWidth, h = mount.clientHeight, s = built.videoWall;
+      if (!videoRef) return;
+      const w = mount.clientWidth, h = mount.clientHeight;
       camera.updateMatrixWorld();
-      toCss.set(w / 2, 0, 0, w / 2, 0, -h / 2, 0, h / 2, 0, 0, 0, 0, 0, 0, 0, 1) // screen pixels, flat
-        .multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse)
-        .multiply(step.set(s.w / VIDEO_W, 0, 0, s.x - s.w / 2, 0, -s.h / VIDEO_H, 0, s.y + s.h / 2, 0, 0, 1, s.z, 0, 0, 0, 1));
-      const e = toCss.elements;
-      const depth = [[0, 0], [VIDEO_W, 0], [0, VIDEO_H], [VIDEO_W, VIDEO_H]].map(([x, y]) => e[3] * x + e[7] * y + e[15]);
-      v.style.visibility = Math.min(...depth) > 0.1 ? 'visible' : 'hidden'; // behind the viewer
-      // no depth in CSS: keep only the 2D part of the projection
-      v.style.transform = `matrix3d(${[e[0], e[1], 0, e[3], e[4], e[5], 0, e[7], 0, 0, 1, 0, e[12], e[13], 0, e[15]].map((n) => n.toFixed(8)).join(',')})`;
+      view.set(w / 2, 0, 0, w / 2, 0, -h / 2, 0, h / 2, 0, 0, 0, 0, 0, 0, 0, 1) // screen pixels, flat
+        .multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
+      const placed = [];
+      built.screens.forEach((s, i) => {
+        const v = videoRef.current?.[i];
+        const on = v?.dataset.on === '1';
+        built.setVideo(i, on);
+        if (!on) return;
+        const vw = v.offsetWidth, vh = v.offsetHeight;
+        s.hole.updateWorldMatrix(true, false);
+        toCss.copy(view).multiply(s.hole.matrixWorld)
+          .multiply(step.set(s.w / vw, 0, 0, -s.w / 2, 0, -s.h / vh, 0, s.h / 2, 0, 0, 1, 0, 0, 0, 0, 1));
+        const e = toCss.elements;
+        const depth = [[0, 0], [vw, 0], [0, vh], [vw, vh]].map(([x, y]) => e[3] * x + e[7] * y + e[15]);
+        v.style.visibility = Math.min(...depth) > 0.1 ? 'visible' : 'hidden'; // behind the viewer
+        // no depth in CSS: keep only the 2D part of the projection
+        v.style.transform = `matrix3d(${[e[0], e[1], 0, e[3], e[4], e[5], 0, e[7], 0, 0, 1, 0, e[12], e[13], 0, e[15]].map((n) => n.toFixed(8)).join(',')})`;
+        placed.push([middle.setFromMatrixPosition(s.hole.matrixWorld).distanceTo(camera.position), v]);
+      });
+      // nearer screens lie above farther ones, all of them below the canvas
+      placed.sort((a, b) => b[0] - a[0]).forEach(([, v], i) => { const z = String(i - 20); if (v.style.zIndex !== z) v.style.zIndex = z; });
     };
 
     // Concert only: keep it smooth on weak graphics cards. While frames are slow, draw fewer pixels (never below 55%).
@@ -248,7 +259,7 @@ const Venue3D = forwardRef(function Venue3D({
         const x = clamp(focus.x + Math.sin(a) * rad, -info.halfW + 1.5, info.halfW - 1.5);
         const z = Math.min(focus.z + Math.cos(a) * rad, info.backZ - 1);
         r.pitchOff = clamp(r.pitchOff, -0.6, 3);
-        const y = clamp(info.y + 7 + 3 * Math.sin(t * 0.11) + r.pitchOff * 6, info.y + 3, info.outdoor ? 40 : info.roofY - 1.5);
+        const y = clamp(info.y + info.lift + 3 * Math.sin(t * 0.11) + r.pitchOff * 6, info.y + 3, info.outdoor ? 40 : info.roofY - 1.5);
         camera.position.set(x, y, z);
         camera.lookAt(focus);
         placeVideo();

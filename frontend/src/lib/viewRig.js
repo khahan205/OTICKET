@@ -27,9 +27,14 @@ export function flattenZones(zones) {
   return out;
 }
 
+// The grounds of the biggest shows are larger than their seatmap drawings (tens of thousands of people). Rather than
+// moving every seat, people are drawn smaller there: everything around them gets that much bigger.
+const PERSON_SCALE = { volcano: 0.7, castle: 0.68 };
+export const personScale = (venue) => PERSON_SCALE[venue?.set] || 1;
+
 // Eye position in three.js coordinates: X = x, Y = height, Z = API y (away from the stage toward +Z)
-export function eyeOf(seat) {
-  return { x: seat.x, y: seat.z + (seat.kind === 'standing' ? STANDING_EYE : SEATED_EYE), z: seat.y };
+export function eyeOf(seat, scale = 1) {
+  return { x: seat.x, y: seat.z + (seat.kind === 'standing' ? STANDING_EYE : SEATED_EYE) * scale, z: seat.y };
 }
 
 // Rotation (yaw around Y, pitch up/down) to look at the middle of the stage from the eye position

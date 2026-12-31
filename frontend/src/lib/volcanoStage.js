@@ -9,9 +9,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // walls with slanted pylons, six red "mountain" trusses, a lamp gantry with a neon crest, LED towers on both sides.
 
 export const DECK_H = 1.5;
+export const BACKSTAGE = 1.3; // screens, trusses and gantry are enlarged by this much around the middle of the deck's back
 const mirror = (pts) => pts.map(([x, z]) => [-x, z]).reverse();
 // Right half of the deck outline, from the end of the catwalk to the back corner
-const DECK_R = [[1.1, 55], [1.1, 33.4], [10.9, 22.2], [11, 12.7], [9.8, 8.5], [17.4, 8.5], [23.9, 5], [23.9, -8]];
+const DECK_R = [[1.1, 55], [1.1, 33.4], [10.9, 22.2], [11, 12.7], [9.8, 8.5], [17.4, 8.5], [32, 5], [32, -10.6]];
 const DECK = [...DECK_R, ...mirror(DECK_R)];
 const PIT_FRONT = [[1.7, 8.7], [3.2, 15.6], [8.7, 20.1], [8.7, 12.8], [7.4, 11.1], [5, 10.1], [6.1, 8.7]];
 const PIT_TIP = [[1, 19.4], [2.5, 18.3], [7.7, 22], [1, 28]];
@@ -60,7 +61,7 @@ export function volcanoPlan({ venue, zones, seats }) {
     if (SHIFTED.test(z.zone_code) && z.outline) return { ...z, outline: z.outline.map(([x, y]) => [x, y + SHIFT]) };
     return z;
   });
-  return { venue: { ...venue, stage: { x: 0, width: 48, depth: 7, height: DECK_H } }, zones: outZones, seats: outSeats };
+  return { venue: { ...venue, stage: { x: 0, width: 64, depth: 9, height: DECK_H } }, zones: outZones, seats: outSeats };
 }
 
 // ---- LED artwork: erupting mountains, painted once, with glowing lava and embers on top ----
@@ -163,7 +164,7 @@ function makeLava(withTitle) {
 }
 
 // Builds the set into `scene`. `led` is the shared concert screen (song cover, show parts). Returns { update, textures }.
-export function buildVolcano({ scene, glow, led }) {
+export function buildVolcano({ scene, glow, led, addScreen }) {
   const H0 = DECK_H;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const solid = new Map(); // color -> geometries, merged at the end to keep draw calls low
@@ -184,6 +185,19 @@ export function buildVolcano({ scene, glow, led }) {
     for (let i = 0; i <= n; i += 1) { const p = a.clone().lerp(b, i / n); bulbs[kind].push(p.x, p.y, p.z); }
   };
   const wires = [];
+  const walls = []; // LED geometries: center, inner pair, tower pairs
+  // Enlarge everything that `build` adds
+  const enlarged = (k, build) => {
+    const count = new Map([...solid, ...Object.entries(lit)].map(([key, list]) => [key, list.length]));
+    const flatFrom = [[bulbs.white, bulbs.white.length], [bulbs.red, bulbs.red.length], [wires, wires.length]];
+    const wallFrom = walls.length;
+    build();
+    const m = new THREE.Matrix4().makeTranslation(0, H0, 0).scale(new THREE.Vector3(k, k, k)).multiply(new THREE.Matrix4().makeTranslation(0, -H0, 0));
+    for (const [key, list] of [...solid, ...Object.entries(lit)]) for (const g of list.slice(count.get(key) || 0)) g.applyMatrix4(m);
+    for (const g of walls.slice(wallFrom)) g.applyMatrix4(m);
+    const p = new THREE.Vector3();
+    for (const [list, from] of flatFrom) for (let i = from; i < list.length; i += 3) p.fromArray(list, i).applyMatrix4(m).toArray(list, i);
+  };
   const lattice = (x0, x1, y0, y1, z0, z1, cell) => { // scaffolding
     const steps = (a, b) => { const n = Math.max(1, Math.round((b - a) / cell)); return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n); };
     const xs = steps(x0, x1), ys = steps(y0, y1), zs = [z0, z1];
@@ -280,10 +294,16 @@ export function buildVolcano({ scene, glow, led }) {
       const l = bl + (tl - bl) * v, r = br + (tr - br) * v;
       p.setXYZ(i, l + (r - l) * u, y0 + (y1 - y0) * v, z);
     }
-    geo.computeBoundingSphere();
-    scene.add(new THREE.Mesh(geo, mat));
+    geo.userData.mat = mat;
+    walls.push(geo);
+  };
+  // Four-cell red lamps
+  const fourCell = (x, y, z) => {
+    for (const dx of [-0.2, 0.2]) for (const dy of [-0.2, 0.2]) add(lit.red, block(0.32, 0.32, 0.12, x + dx, y + dy, z));
+    bulbs.red.push(x, y, z + 0.15);
   };
   const top = H0 + 9.2;
+  enlarged(BACKSTAGE, () => {
   wall(-7, 7, -6, 6, H0 + 0.8, H0 + 8.4, -6, mainMat);
   wall(-20.8, -9.6, -20.8, -8.2, H0 + 0.15, top, 0.9, sideMat);
   wall(9.6, 20.8, 8.2, 20.8, H0 + 0.15, top, 0.9, sideMat);
@@ -309,11 +329,6 @@ export function buildVolcano({ scene, glow, led }) {
       lampRow('red', a.clone().add(V(0, 0.4, 0.4)), apex.clone().add(V(0, 0.4, 0.4)), 1.6);
     }
   }
-  // Four-cell red lamps
-  const fourCell = (x, y, z) => {
-    for (const dx of [-0.2, 0.2]) for (const dy of [-0.2, 0.2]) add(lit.red, block(0.32, 0.32, 0.12, x + dx, y + dy, z));
-    bulbs.red.push(x, y, z + 0.15);
-  };
   const gy = H0 + 17.4;
   add(dark(0x1b1417), block(22.5, 0.5, 0.6, 0, gy - 0.7, -4.6));
   for (let i = 0; i < 14; i += 1) fourCell(-10.6 + i * (21.2 / 13), gy, -4.3);
@@ -332,9 +347,11 @@ export function buildVolcano({ scene, glow, led }) {
     for (let k = 0; k < 9; k += 1) add(dark(0x0b0b0e), block(1.1, 0.48, 0.9, x, top + 3 - k * 0.5, 2.6 - k * k * 0.012));
   }
 
+  });
+
   // ---- LED towers on both sides of the field ----
   for (const s of [-1, 1]) {
-    for (const [cx, w, h, y0, z] of [[34, 7.6, 7.6, 3.2, 1], [55, 11, 6.4, 4.4, -1]]) {
+    for (const [cx, w, h, y0, z] of [[43.5, 10.4, 9.6, 3.6, 1], [65, 15, 8.6, 5, -1]]) {
       const x = s * cx, out = w / 2 + 1.1;
       wall(x - w / 2, x + w / 2, x - w / 2, x + w / 2, y0, y0 + h, z, sideMat);
       add(dark(0x0c080a), block(w + 0.2, h + 0.2, 0.3, x, y0 + h / 2, z - 0.25));
@@ -357,13 +374,25 @@ export function buildVolcano({ scene, glow, led }) {
     }
   }
 
+  // Put the screens up, each with its clear window for the concert video
+  for (const geo of walls) {
+    geo.computeBoundingBox();
+    const size = geo.boundingBox.getSize(V(0, 0, 0)), mid = geo.boundingBox.getCenter(V(0, 0, 0));
+    geo.translate(-mid.x, -mid.y, -mid.z);
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, geo.userData.mat);
+    mesh.position.copy(mid);
+    scene.add(mesh);
+    addScreen(mesh, size.x, size.y, geo.clone());
+  }
+
   // ---- Sound desk and the small stage among the sofas, cable for the flying entrance ----
   add(dark(0x100e14), block(4.2, 2, 12.4, 0, 1, 62.9));
   add(dark(0x3a3440), block(5, 0.3, 3.6, 0, 3.25, 71.7));
   for (const x of [-2, 2]) add(dark(0x101014), block(0.3, 3.1, 2.8, x, 1.55, 71.7));
   add(lit.white, block(5.1, 0.12, 0.12, 0, 3.3, 73.5));
   add(lit.white, block(5.1, 0.12, 0.12, 0, 3.3, 69.9));
-  add(dark(0x4a1712), bar(V(0, gy + 0.6, -4), V(0, 27, 82), 0.12));
+  add(dark(0x4a1712), bar(V(0, H0 + 18 * BACKSTAGE, -4 * BACKSTAGE), V(0, 31, 82), 0.12));
 
   // ---- Merge everything into a handful of meshes ----
   const merge = (list, mat) => {

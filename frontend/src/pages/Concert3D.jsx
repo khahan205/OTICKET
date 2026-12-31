@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
-import Venue3D, { VIDEO_H, VIDEO_W } from '../components/Venue3D.jsx';
+import Venue3D from '../components/Venue3D.jsx';
 import { centerSeat, flattenZones } from '../lib/viewRig.js';
 import { STICK_COLORS, defaultStickColor } from '../lib/venueScene.js';
 import { DEFAULT_BPM, DEFAULT_LENGTH, PART_NAMES, formatClock, showAt, youtubeId } from '../lib/concertShow.js';
@@ -12,6 +12,15 @@ import { tx } from '../i18n.jsx';
 const panel = 'rounded-2xl border border-white/15 bg-black/70';
 const btn = 'flex h-11 items-center justify-center gap-2 rounded-full border border-white/25 px-4 text-sm font-semibold hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40';
 const PART_STARTS = [0, 0.06, 0.25, 0.32, 0.55, 0.68, 0.92];
+// A box shaped like a stage screen, `width` px wide, with its player filling it (the overflow is cut off)
+function shapeBox(el, { w, h }, width) {
+  const height = Math.round((width * h) / w);
+  Object.assign(el.style, { left: 0, top: 0, width: `${width}px`, height: `${height}px`, borderRadius: 0 });
+  const f = el.firstElementChild;
+  if (!f) return;
+  const fw = Math.max(width, height * (16 / 9)), fh = fw * (9 / 16);
+  Object.assign(f.style, { position: 'absolute', maxWidth: 'none', width: `${fw}px`, height: `${fh}px`, left: `${(width - fw) / 2}px`, top: `${(height - fh) / 2}px` });
+}
 const PRE_SHOW = { idle: true, level: 0.22, speed: 0.3, beat: 0, lasers: false, sparks: false, fireworks: false, strobe: false, tint: null };
 const songKey = (slug) => `oticket.concert.song.${slug}`;
 
@@ -31,6 +40,7 @@ function loadYouTube() {
 }
 
 // Scripted 3D concert: lights, lasers, cold sparks and fireworks follow a show timeline stretched over the song.
+const LEAD = 6; // seconds a copy of the video loads ahead before it joins the main one
 export default function Concert3D() {
   const { key } = useParams();
   const [params, setParams] = useSearchParams();
@@ -50,6 +60,10 @@ export default function Concert3D() {
   const playerRef = useRef(null);
   const playerBox = useRef(null); // holds the player: in the corner, or behind the clear window of the stage screen
   const cornerSlot = useRef(null);
+  const boxes = useRef([]); // one element per stage screen: [0] is playerBox, the others hold silent copies of the video
+  const [screens, setScreens] = useState([]); // sizes of the stage screens, from the 3D scene
+  const [allLeds, setAllLeds] = useState(true);
+  const [rolling, setRolling] = useState(false); // the main video has started once
   const [onLed, setOnLed] = useState(true);
   const rootRef = useRef(null);
   const [bare, setBare] = useState(false); // controls hidden, only the concert is visible
@@ -106,6 +120,9 @@ export default function Concert3D() {
     return phaseRef.current === 'paused' ? { ...st, beat: 0, speed: st.speed * 0.3, strobe: false } : st;
   };
 
+  const room = useRef(6); // how many copies the connection can carry, see the copies below
+  const lastTime = useRef(0); // last good position of the main video
+
   // The song cannot play: carry on with the built-in beat
   const failSong = (message) => {
     pendingPlay.current = false;
@@ -118,8 +135,11 @@ export default function Concert3D() {
   useEffect(() => {
     if (!videoId || !playerBox.current) return undefined;
     let dead = false;
+    let retriedAt = -Infinity;
+    lastTime.current = 0;
     setSongError('');
     setReady(false);
+    setRolling(false);
     loadYouTube().then((YT) => {
       if (dead) return;
       const host = document.createElement('div'); // replaced by the player's iframe
@@ -136,11 +156,18 @@ export default function Concert3D() {
             if (pendingPlay.current) { pendingPlay.current = false; e.target.playVideo(); }
           },
           onStateChange: (e) => {
-            if (e.data === YT.PlayerState.PLAYING) setPhase('playing');
+            if (e.data === YT.PlayerState.PLAYING) { setPhase('playing'); setRolling(true); }
             else if (e.data === YT.PlayerState.PAUSED && phaseRef.current === 'playing') setPhase('paused');
             else if (e.data === YT.PlayerState.ENDED) setPhase('ended');
           },
           onError: (e) => {
+            if (e.data !== 101 && e.data !== 150 && lastTime.current > 1 && performance.now() - retriedAt > 20000) { // broke off midway: pick it up again
+              retriedAt = performance.now();
+              room.current = Math.min(room.current, 2);
+              dropCopies(0); // nothing may compete with the main video now
+              e.target.loadVideoById({ videoId, startSeconds: lastTime.current });
+              return;
+            }
             failSong(e.data === 101 || e.data === 150
               ? tx('Chủ video không cho phép phát nhúng trên trang khác. Hãy thử bài khác.')
               : tx('Không phát được video này. Hãy kiểm tra lại đường link.'));
@@ -155,6 +182,123 @@ export default function Concert3D() {
       setReady(false);
     };
   }, [videoId, Boolean(data)]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Silent copies for the other stage screens. They start after the main video and keep in step with it: small gaps are
+  // closed by playing slightly faster or slower. For large ones the copy loads a few seconds ahead of the main video, then
+  // waits for it: seeking to the current moment would always be late by the loading time. Phones get two copies at most.
+  const copies = !allLeds || !rolling || songError ? 0 : Math.min(screens.length - 1, window.innerWidth < 768 ? 2 : 6);
+  const copyList = useRef([]);
+  const dropCopies = useCallback((from) => {
+    for (const m of copyList.current.splice(from)) {
+      try { m.player.destroy(); } catch { /* already gone */ }
+      m.el.dataset.on = '';
+      m.el.style.visibility = 'hidden';
+      m.el.replaceChildren();
+    }
+  }, []);
+  useEffect(() => {
+    const YT = window.YT;
+    if (!videoId || copies < 1 || !YT?.Player) { dropCopies(0); return undefined; }
+    // one after the other: loading them all at once freezes the picture
+    let timer = 0;
+    let lastAt = 0;
+    room.current = copies;
+    const addNext = () => {
+      const i = copyList.current.length;
+      timer = setTimeout(addNext, 500);
+      if (i >= room.current) return;
+      const last = copyList.current[i - 1];
+      const mainBusy = playerRef.current?.getPlayerState?.() !== 1;
+      if (mainBusy || (last && !last.synced && performance.now() - lastAt < 12000)) return;
+      lastAt = performance.now();
+      const el = boxes.current[i + 1];
+      const host = document.createElement('div');
+      el.replaceChildren(host);
+      const m = { el, ready: false, rate: 1, seekAt: 0, playAt: performance.now(), since: 0, hold: false, synced: false, failed: false, retried: false };
+      m.player = new YT.Player(host, {
+        videoId, width: '100%', height: '100%',
+        playerVars: { playsinline: 1, rel: 0, autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, mute: 1, start: Math.ceil((playerRef.current?.getCurrentTime?.() || 0) + LEAD) },
+        events: {
+          onReady: (e) => { e.target.mute(); m.ready = true; },
+          onError: () => { m.failed = true; },
+        },
+      });
+      shapeBox(el, screens[i + 1], i < 2 ? 360 : 240); // a small player also loads a lighter video
+      copyList.current.push(m);
+    };
+    addNext();
+    return () => { clearTimeout(timer); dropCopies(0); };
+  }, [videoId, copies, screens, dropCopies]);
+  useEffect(() => {
+    if (copies < 1) return undefined;
+    let stalledAt = 0;
+    let smoothSince = 0;
+    let comebacks = 4;
+    const id = setInterval(() => {
+      const main = playerRef.current;
+      const state = main?.getPlayerState?.();
+      // the main video carries the music: when it has to wait for data, give up one copy (back after 30 smooth seconds)
+      if (state === 1) {
+        lastTime.current = main.getCurrentTime();
+        stalledAt = 0;
+        smoothSince ||= performance.now();
+        if (room.current < copies && comebacks > 0 && performance.now() - smoothSince > 30000) { room.current += 1; comebacks -= 1; smoothSince = 0; }
+      } else if (state !== 3) { stalledAt = 0; smoothSince = 0; } else {
+        smoothSince = 0;
+        // after a jump on the time line some loading is normal
+        if (!stalledAt) stalledAt = performance.now() + (Math.abs(main.getCurrentTime() - lastTime.current) > 2 ? 7000 : 0);
+        if (performance.now() - stalledAt > 3000 && copyList.current.length) {
+          room.current = copyList.current.length - 1;
+          dropCopies(room.current);
+          stalledAt = 0;
+        }
+      }
+      const shown = phaseRef.current === 'playing' || phaseRef.current === 'paused';
+      for (const m of copyList.current) {
+        if (!m.ready) continue;
+        const own = m.player.getPlayerState();
+        const now = performance.now();
+        const hide = () => { m.since = 0; m.el.dataset.on = ''; m.el.style.visibility = 'hidden'; };
+        if (!shown) hide();
+        if (state === 2 || !shown) { if (own === 1) m.player.pauseVideo(); continue; }
+        if (m.failed) { // one more try, once the main video runs
+          hide();
+          if (state === 1 && !m.retried) {
+            Object.assign(m, { failed: false, retried: true, hold: false, playAt: now });
+            m.player.loadVideoById({ videoId, startSeconds: main.getCurrentTime() + LEAD });
+          }
+          continue;
+        }
+        if (state !== 1) continue;
+        const gap = main.getCurrentTime() - m.player.getCurrentTime();
+        if (m.hold) { // loaded and waiting for the main video
+          if (own === 1) m.player.pauseVideo();
+          if (gap > -0.7 || gap < -LEAD * 2) {
+            m.hold = false;
+            m.playAt = now;
+            setTimeout(() => m.player.playVideo?.(), gap > -0.7 ? Math.max(0, -gap * 1000 - 100) : 0);
+          }
+          continue;
+        }
+        if (own !== 1) { // asking again too soon keeps a loading player from ever starting
+          if (own !== 3 && now - m.playAt > 6000) { m.playAt = now; m.player.playVideo(); }
+          continue;
+        }
+        if (gap < -1.5 && gap > -LEAD * 2) { hide(); m.hold = true; m.player.pauseVideo(); continue; }
+        if (Math.abs(gap) > 1.5) {
+          if (now - m.seekAt > 10000) { m.seekAt = now; hide(); m.player.seekTo(main.getCurrentTime() + LEAD, true); }
+          continue;
+        }
+        m.synced = true;
+        // the player shows its title for a few seconds after starting: keep the stage picture until it is gone
+        m.since ||= now;
+        if (now - m.since > 3500) m.el.dataset.on = '1';
+        const rate = Math.abs(gap) < 0.2 ? 1 : gap > 0 ? 1.25 : 0.75;
+        if (rate !== m.rate) { m.rate = rate; m.player.setPlaybackRate(rate); }
+      }
+    }, 500);
+    return () => clearInterval(id);
+  }, [videoId, copies, dropCopies]);
 
   // Refresh the time line a few times per second; end the show when the built-in clock runs out
   useEffect(() => {
@@ -237,7 +381,9 @@ export default function Concert3D() {
   useLayoutEffect(() => {
     const el = playerBox.current;
     if (!el) return;
-    if (ledOn) { Object.assign(el.style, { left: 0, top: 0, width: `${VIDEO_W}px`, height: `${VIDEO_H}px`, zIndex: 0, borderRadius: 0 }); return; }
+    el.dataset.on = ledOn ? '1' : '';
+    if (ledOn) { if (screens[0]) shapeBox(el, screens[0], 640); return; }
+    if (el.firstElementChild) Object.assign(el.firstElementChild.style, { position: 'static', width: '100%', height: '100%' });
     const r = cornerSlot.current?.getBoundingClientRect();
     if (!r?.width) { el.style.visibility = 'hidden'; return; }
     Object.assign(el.style, {
@@ -254,9 +400,12 @@ export default function Concert3D() {
 
   return (
     <div ref={rootRef} className={`${shell} ${bare && !awake ? 'cursor-none' : ''}`}>
-      <div ref={playerBox} className="absolute origin-top-left overflow-hidden bg-black" style={{ visibility: 'hidden' }} />
+      <div ref={(el) => { playerBox.current = el; boxes.current[0] = el; }} className="absolute origin-top-left overflow-hidden bg-black will-change-transform" style={{ visibility: 'hidden' }} />
+      {screens.slice(1).map((_, i) => (
+        <div key={i} ref={(el) => { boxes.current[i + 1] = el; }} aria-hidden="true" className="pointer-events-none absolute origin-top-left overflow-hidden bg-black will-change-transform" style={{ visibility: 'hidden' }} />
+      ))}
       <Venue3D venue={data.venue} event={data.event} zones={data.zones} seats={seats} seat={seat} crowd="full" effects={effects}
-        show={showRef} camera={cam} videoRef={playerBox} videoOn={ledOn} wheelZoom={cam === 'seat'}
+        show={showRef} camera={cam} videoRef={boxes} onScreens={setScreens} wheelZoom={cam === 'seat'}
         label={tx('Concert 3D {title}. Ánh sáng, laser và pháo hoa chạy theo kịch bản của show.', { title: data.event.title })} />
 
       {/* Top left: event + current part */}
@@ -319,12 +468,6 @@ export default function Concert3D() {
               onChange={(e) => seek(Number(e.target.value))} aria-label={tx('Tua show')}
               className="absolute inset-0 h-8 w-full cursor-pointer accent-white" style={{ '--p': progress }} />
           </div>
-          <div className="mt-1 hidden flex-wrap gap-x-3 gap-y-1 text-[0.75rem] text-white/55 md:flex" aria-hidden="true">
-            {PART_NAMES.map((n, i) => (
-              <button key={n} type="button" tabIndex={-1} onClick={() => seek(PART_STARTS[i] * ui.duration + 0.5)}
-                className={`hover:text-white ${phase !== 'idle' && ui.part === i ? 'text-white' : ''}`}>{tx(n)}</button>
-            ))}
-          </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {phase === 'playing'
               ? <button type="button" onClick={pause} className={btn}><Icon name="pause" className="h-4 w-4" />{tx('Tạm dừng')}</button>
@@ -376,6 +519,11 @@ export default function Concert3D() {
             <button type="button" aria-pressed={onLed} onClick={() => setOnLed((v) => !v)} className={`${btn} mt-2 h-9 w-full px-3 text-xs`}>
               {onLed ? tx('Đưa video về góc') : tx('Chiếu video lên LED')}
             </button>
+            {screens.length > 1 && (
+              <button type="button" aria-pressed={allLeds} onClick={() => setAllLeds((v) => !v)} className={`${btn} mt-2 h-9 w-full px-3 text-xs`}>
+                {allLeds ? tx('Chỉ chiếu LED giữa') : tx('Chiếu lên tất cả LED')}
+              </button>
+            )}
             {ledOn && <p className="mt-2 text-xs leading-snug text-white/55">{tx('Video có quảng cáo hoặc chưa chạy? Đưa video về góc để bấm trực tiếp.')}</p>}
           </>
         )}

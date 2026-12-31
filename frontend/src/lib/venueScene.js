@@ -2,8 +2,10 @@ import { tmap } from '../i18n.jsx';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { convexHull, inflate } from './geometry.js';
-import { buildVolcano } from './volcanoStage.js';
+import { BACKSTAGE, buildVolcano } from './volcanoStage.js';
 import { buildDoll } from './dollPerformer.js';
+import { CAPACITY, buildCrowdFill } from './crowdFill.js';
+import { personScale } from './viewRig.js';
 
 // Builds the venue's 3D scene from seatmap data. No DOM needed (except canvas drawings: LED screen, glow).
 // three.js coordinates: X = API x, Y = height (API z), Z = API y (away from the stage toward +Z).
@@ -391,6 +393,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   const club = type === 'club';
   const stage = { x: 0, width: 24, depth: 10, height: 1.5, ...venue.stage };
   const sx = stage.x || 0;
+  const ps = personScale(venue); // size of people, chairs and performers
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(theme.bg);
   scene.fog = new THREE.FogExp2(theme.bg, theme.fog);
@@ -567,6 +570,17 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
 
   // ---- LED screens ----
   const castleAnim = []; // animated textures of the castle set (curtain)
+  // Screens that can show the concert video, the main one first. Each has a clear window (see below): whatever lies
+  // behind the canvas (a YouTube player) shows through, while the crowd, speakers and beams in front still cover it.
+  const screens = [];
+  const clear = new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, fog: false, side: THREE.DoubleSide });
+  const addScreen = (parent, w, h, geometry = null, z = 0.06) => {
+    const hole = new THREE.Mesh(geometry || new THREE.PlaneGeometry(w, h), clear);
+    hole.position.z = z;
+    hole.visible = false;
+    parent.add(hole);
+    screens.push({ hole, w, h });
+  };
   const led = makeLed(event.title, theater, castle, volcano);
   if (led.texture) textures.push(led.texture);
   const screenCfg = venue.screen;
@@ -576,7 +590,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   const ledMaterial = (fallback) => new THREE.MeshBasicMaterial(led.texture ? { map: led.texture } : { color: fallback });
   let volcanoSet = null;
   if (volcano) {
-    volcanoSet = buildVolcano({ scene, glow, led });
+    volcanoSet = buildVolcano({ scene, glow, led, addScreen });
     textures.push(...volcanoSet.textures);
   } else if (castle) {
     buildCastle();
@@ -612,6 +626,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
         const s = new THREE.Mesh(new THREE.PlaneGeometry(sideW, sh * 0.9), ledMaterial(NEON));
         s.position.set(sx + side * (sw / 2 + sideW / 2 + 1.2), screenY - sh * 0.05, -stage.depth + 0.7);
         scene.add(s);
+        addScreen(s, sideW, sh * 0.9);
       }
     }
   }
@@ -705,7 +720,8 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   const performers = (club ? [0] : [-3.2, 0, 3.4]).map((px) => {
     const p = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.1, 3, 8), perfMat);
     const z = volcano ? 3.5 : club ? -stage.depth * 0.55 : -stage.depth * 0.45;
-    p.position.set(sx + px, stage.height + 0.95, z);
+    p.scale.setScalar(ps);
+    p.position.set(sx + px, stage.height + 0.95 * ps, z);
     scene.add(p);
     return { mesh: p, x: sx + px };
   });
@@ -725,8 +741,8 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   }
 
   // ---- Lighting truss and beams ----
-  const trussY = volcano ? stage.height + 16.6 : club ? roofY - 0.6 : stage.height + (castle ? 22 : theater ? 11.6 : sh + 3.6);
-  const trussW = volcano ? 21 : stage.width + 1;
+  const trussY = volcano ? stage.height + 16.6 * BACKSTAGE : club ? roofY - 0.6 : stage.height + (castle ? 22 : theater ? 11.6 : sh + 3.6);
+  const trussW = volcano ? 21 * BACKSTAGE : stage.width + 1;
   if (!volcano) for (const z of [-stage.depth * 0.55, -2.2]) scene.add(box(stage.width + 2, 0.25, 0.25, 0x2a2a33, { x: sx, y: trussY, z }));
   const beams = [];
   const reach = Math.min(Math.max(maxZ * 0.3, club ? 6 : 14), 40); // how far into the audience the beams sweep
@@ -829,14 +845,14 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     const yaw = yawOf(s.facing || [0, -1]);
     const back = [Math.sin(yaw), Math.cos(yaw)]; // direction toward the back of the seat (in the X-Z plane)
     tmp.rotation.set(0, yaw, 0);
-    tmp.scale.set(1, 1, 1);
-    tmp.position.set(s.x, s.z - 0.05, s.y);
+    tmp.scale.setScalar(ps);
+    tmp.position.set(s.x, s.z - 0.05 * ps, s.y);
     tmp.updateMatrix();
     const sofa = volcano && s.zone_code.startsWith('SVIP'); // S-VIP guests sit on white sofas
-    if (sofa) { tmp.scale.set(2.1, 2.6, 1.5); tmp.updateMatrix(); }
+    if (sofa) { tmp.scale.set(2.1, 2.6, 1.5).multiplyScalar(ps); tmp.updateMatrix(); }
     cushion.setMatrixAt(i, tmp.matrix);
-    if (sofa) tmp.scale.set(2.1, 1.3, 2.4);
-    tmp.position.set(s.x + back[0] * (sofa ? 0.3 : 0.19), s.z + (sofa ? 0.2 : 0.15), s.y + back[1] * (sofa ? 0.3 : 0.19));
+    if (sofa) tmp.scale.set(2.1, 1.3, 2.4).multiplyScalar(ps);
+    tmp.position.set(s.x + back[0] * (sofa ? 0.3 : 0.19) * ps, s.z + (sofa ? 0.2 : 0.15) * ps, s.y + back[1] * (sofa ? 0.3 : 0.19) * ps);
     tmp.updateMatrix();
     backrest.setMatrixAt(i, tmp.matrix);
     tmp.scale.set(1, 1, 1);
@@ -876,7 +892,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   const arms = crowdMesh(armGeometry(), farLimb(0.055, 0.53).translate(0, -0.28, 0), cloth(), seats.length * 2);
   const stickMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const stickMeshes = new THREE.InstancedMesh(stickGeometry(), stickMat, Math.max(1, seats.length));
-  const sticks = particles(Math.max(1, seats.length), 0.26, glow); // glow at the stick tips
+  const sticks = particles(Math.max(1, seats.length), 0.26 * ps, glow); // glow at the stick tips
   scene.add(...[bodies, sitters, heads, arms].flatMap((m) => m.meshes), stickMeshes, sticks.pts);
   const pose = new THREE.Object3D();
   pose.rotation.order = 'YXZ'; // turn to face the stage last
@@ -890,7 +906,26 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   let stickBoost = 1; // lightstick brightness from the scripted concert
   const stickColor = new THREE.Color(STICK_COLORS[0].hex);
 
+  // Tens of thousands more people as light sprites
+  const capacity = CAPACITY[venue.set] || 0;
+  const outlines = new Map(zones.map((z) => [z.zone_code, z.outline]));
+  const inZone = (code, x, y) => {
+    const poly = outlines.get(code);
+    if (!poly) return false;
+    let hit = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i, i += 1) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+    }
+    return hit;
+  };
+  const fill = capacity ? buildCrowdFill({
+    seats, count: capacity - seats.length * 0.35, scale: ps, inZone, palette: PALETTE, stickShare: theme.sticks * (volcano ? 0.4 : 0.6), glow, rnd,
+  }) : null;
+  if (fill) { scene.add(fill.group); if (fill.texture) textures.push(fill.texture); }
+
   function layoutPeople(mode, viewerId) {
+    if (fill) fill.group.visible = mode === 'full';
     people = [];
     const viewer = seats.find((a) => a.id === viewerId);
     for (const s of seats) {
@@ -898,7 +933,10 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
       // Do not place people right in front of the viewer (a head just ahead would block most of the view)
       if (viewer && Math.hypot(s.x - viewer.x, s.y - viewer.y) < 1.5) continue;
       const standing = s.kind === 'standing';
-      const filled = s.st === 1 || (mode === 'full' && rnd(s.id) < (standing ? 0.42 : 0.6));
+      const near = viewer ? Math.hypot(s.x - viewer.x, s.y - viewer.y) < FAR_FROM : false;
+      // At the big shows the crowd is packed around the viewer and sprites fill the distance (crowdFill.js)
+      const share = capacity ? (near ? 0.95 : 0.3) : standing ? 0.42 : 0.6;
+      const filled = s.st === 1 || (mode === 'full' && rnd(s.id) < share);
       if (!filled) continue;
       const [fx0, fy0] = s.facing || [0, -1];
       // Seated people sit a little forward of the cushion center so the back clears the backrest
@@ -906,8 +944,8 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
       const jitter = standing ? 0.08 : 0.03;
       people.push({
         x: s.x + fx0 * ahead + (rnd(s.id + 9) - 0.5) * jitter, z: s.y + fy0 * ahead + (rnd(s.id + 5) - 0.5) * jitter,
-        base: s.z + (standing ? 0.9 : SEATED_HIP), headUp: standing ? 0.72 : 0.66, standing, yaw: yawOf([fx0, fy0]),
-        near: viewer ? Math.hypot(s.x - viewer.x, s.y - viewer.y) < FAR_FROM : false,
+        base: s.z + (standing ? 0.9 : SEATED_HIP) * ps, headUp: (standing ? 0.72 : 0.66) * ps, standing, yaw: yawOf([fx0, fy0]),
+        near,
         stick: rnd(s.id + 13) < theme.sticks, side: rnd(s.id + 17) < 0.5 ? -1 : 1,
         phase: rnd(s.id + 1) * 6.28, color: PALETTE[Math.floor(rnd(s.id + 3) * PALETTE.length)], skin: skin[Math.floor(rnd(s.id + 7) * skin.length)],
       });
@@ -940,8 +978,9 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   // Arm on side s (-1 left, 1 right) of person p: raised = waving a lightstick over the head,
   // else hanging down (standing) or resting forward on the lap (seated)
   function setArm(p, s, y, raised, wave) {
-    const lx = s * SHOULDER_X;
-    pose.position.set(p.x + lx * Math.cos(p.yaw), y + SHOULDER_Y, p.z - lx * Math.sin(p.yaw));
+    const lx = s * SHOULDER_X * ps;
+    pose.scale.setScalar(ps);
+    pose.position.set(p.x + lx * Math.cos(p.yaw), y + SHOULDER_Y * ps, p.z - lx * Math.sin(p.yaw));
     if (raised) pose.rotation.set(-0.25, p.yaw, Math.PI - s * (0.28 + 0.32 * wave));
     else if (p.standing) pose.rotation.set(0.05, p.yaw, s * (0.12 + 0.04 * wave));
     else pose.rotation.set(0.75, p.yaw, s * 0.1);
@@ -951,9 +990,10 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     const showSticks = fx.sticks;
     stickMat.color.copy(stickColor);
     let k = 0;
+    tmp.scale.setScalar(ps);
     people.forEach((p, i) => {
       // Standing fans bounce; seated fans just sway in their seats
-      const bob = reducedMotion ? 0 : Math.sin(t * (p.standing ? 4 : 2.2) + p.phase) * (p.standing ? 0.07 : 0.012);
+      const bob = reducedMotion ? 0 : Math.sin(t * (p.standing ? 4 : 2.2) + p.phase) * (p.standing ? 0.07 : 0.012) * ps;
       tmp.rotation.set(0, p.yaw, 0);
       tmp.position.set(p.x, p.base + bob, p.z);
       tmp.updateMatrix();
@@ -986,6 +1026,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
         k += 1;
       }
     });
+    tmp.scale.set(1, 1, 1);
     for (const m of [bodies, sitters, heads, arms]) m.flushMatrices();
     stickMeshes.count = k;
     stickMeshes.instanceMatrix.needsUpdate = true;
@@ -1135,11 +1176,12 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
       stickBoost = (0.55 + 0.45 * level) * (1 + flash * 0.3);
     }
     // during the scripted concert the screens refresh faster so they can flash on the beat
-    const ledHidden = volcanoSet && videoWindow.visible; // the video covers the only wall using this picture
+    const ledHidden = screens.every((s) => s.hole.visible); // the video covers every screen
     if (!reducedMotion && led.texture && !ledHidden && t - lastLed > (show ? 0.05 : 0.1)) { led.draw(t, show); for (const c of castleAnim) c.draw(t); lastLed = t; }
     if (!reducedMotion && frame % 2 === 0) placePeople(t);
     if (!reducedMotion) for (const [o, speed] of spin) o.rotation.y = t * speed;
 
+    fill?.update(reducedMotion ? 0 : t, show ? level : 0.8, stickColor, stickBoost, fx.sticks);
     if (volcanoSet && (!reducedMotion || frame === 1)) volcanoSet.update(t, show);
 
     // Performers
@@ -1148,7 +1190,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
         if (p === lead && !club) p.mesh.position.x = sx + Math.sin(mt * 0.22) * stage.width * (doll ? 0.13 : 0.22);
         else p.mesh.position.x = p.x + Math.sin(mt * 1.5 + i) * 0.15;
         // jumps get bigger with the energy of the show
-        p.mesh.position.y = stage.height + (p.ground ?? 0.95) + Math.abs(Math.sin(mt * 3 + i)) * (show ? 0.06 + level * 0.22 : 0.06);
+        p.mesh.position.y = stage.height + (p.ground ?? 0.95 * ps) + Math.abs(Math.sin(mt * 3 + i)) * (show ? 0.06 + level * 0.22 : 0.06);
       });
     }
     if (doll && !reducedMotion) doll.pose(mt, show ? level : 0.7, flash, Math.cos(mt * 0.22));
@@ -1224,7 +1266,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     };
 
     // Gate wall with an arched opening (one U-shaped outline, extruded)
-    const gw = Math.min(14, W * 0.44) / 2, gh = 15, ow = gw - 1.3, oh = 8.6, otop = 12;
+    const gw = Math.min(17, W * 0.44) / 2, gh = 15, ow = gw - 1.3, oh = 8.6, otop = 12;
     const gate = new THREE.Shape();
     gate.moveTo(-gw, 0); gate.lineTo(-gw, gh); gate.lineTo(gw, gh); gate.lineTo(gw, 0); gate.lineTo(ow, 0); gate.lineTo(ow, oh);
     gate.bezierCurveTo(ow, otop - 0.6, ow * 0.4, otop, 0, otop);
@@ -1327,12 +1369,13 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
 
       // LIVE LED screen outside the castle, angled toward the middle of the hall
       const scr = new THREE.Group();
-      scr.position.set(sx + side * (W / 2 + 4.6), 6.6, -2.4);
+      scr.position.set(sx + side * (W / 2 + 5.3), 7.4, -2.4);
       scr.rotation.y = -side * 0.32;
-      scr.add(box(7.6, 6.2, 0.3, 0x0d0a12, { z: -0.2 }));
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5.8), ledMaterial(0x7c3aed));
+      scr.add(box(10.8, 7.4, 0.3, 0x0d0a12, { z: -0.2 }));
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 7), ledMaterial(0x7c3aed));
       scr.add(face);
-      scr.add(box(0.3, 3.6, 0.3, 0x15151a, { y: -4.9 }));
+      addScreen(face, 10.4, 7);
+      scr.add(box(0.3, 4, 0.3, 0x15151a, { y: -5.6 }));
       scene.add(scr);
     }
 
@@ -1349,21 +1392,21 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   }
 
   // Where the stage is and how big the hall is, for the cinematic camera of the concert mode
-  // Clear window in the main screen: whatever lies behind the canvas (the YouTube player) shows through it, while
-  // the crowd, speakers and light beams in front still cover it. 16:9, as large as the screen allows.
+  // Main screen: 16:9, as large as the screen allows (the volcano set registers its own walls)
   const wide = (w, h) => (w / h > 16 / 9 ? { w: h * (16 / 9), h } : { w, h: w * (9 / 16) });
-  const front = -stage.depth;
-  const videoWall = volcano ? { x: 0, y: stage.height + 4.6, z: -5.93, ...wide(12, 7) }
-    : castle ? { x: sx, y: stage.height + 5, z: front + 0.56, ...wide(Math.min(14, stage.width * 0.44) - 3, 8) }
-      : theater ? { x: sx, y: stage.height + 4.2, z: front + 0.6, ...wide(stage.width * 0.5, 3) }
-        : { x: sx, y: screenY, z: front + 0.75, ...wide(sw, sh) };
-  const videoWindow = new THREE.Mesh(new THREE.PlaneGeometry(videoWall.w, videoWall.h),
-    new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, fog: false }));
-  videoWindow.position.set(videoWall.x, videoWall.y, videoWall.z);
-  videoWindow.visible = false;
-  scene.add(videoWindow);
-  const setVideo = (on) => { videoWindow.visible = on; };
+  if (!volcano) {
+    const front = -stage.depth;
+    const main = castle ? { x: sx, y: stage.height + 4.8, z: front + 0.56, ...wide(Math.min(17, stage.width * 0.44) - 3, 8) }
+      : theater ? { x: sx, y: stage.height + 4.2, z: front + 0.54, ...wide(stage.width * 0.5, 3) }
+        : { x: sx, y: screenY, z: front + 0.69, ...wide(sw, sh) };
+    const holder = new THREE.Group();
+    holder.position.set(main.x, main.y, main.z);
+    scene.add(holder);
+    addScreen(holder, main.w, main.h);
+    screens.unshift(screens.pop());
+  }
+  const setVideo = (i, on) => { screens[i].hole.visible = on; };
 
-  const stageInfo = { x: sx, y: stage.height, z: -stage.depth / 2, width: stage.width, depth: stage.depth, backZ, halfW, roofY, outdoor, club };
-  return { scene, update, dispose, setCrowd: layoutPeople, setEffects, setShow, setVideo, videoWall, stageInfo };
+  const stageInfo = { x: sx, y: stage.height, z: -stage.depth / 2, width: stage.width, depth: stage.depth, backZ, halfW, roofY, outdoor, club, lift: volcano ? 17 : 7 };
+  return { scene, update, dispose, setCrowd: layoutPeople, setEffects, setShow, setVideo, screens, stageInfo };
 }
