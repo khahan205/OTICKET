@@ -400,7 +400,7 @@ function AllEvents({ q, category, sort, cats, update }) {
       {list.error && (
         <div role="alert" className="rounded-[1.75rem] border border-brand/60 bg-brand/5 p-5 text-sm">
           <p className="font-semibold">{tx('Chưa tải được danh sách sự kiện')}</p>
-          <p className="mt-1 text-muted dark:text-muted-night">{list.error}{tx('. Kiểm tra backend đã chạy (npm run dev trong thư mục backend) và MySQL đã bật.')}</p>
+          <p className="mt-1 text-muted dark:text-muted-night">{tx('Máy chủ có thể đang khởi động, vui lòng tải lại trang sau ít giây.')}</p>
         </div>
       )}
       {list.loading && <VinylLoader label={tx('Đang tải…')} />}

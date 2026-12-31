@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { api, put } from './api.js';
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import Footer from './components/Footer.jsx';
 import Header from './components/Header.jsx';
@@ -32,9 +32,9 @@ const View3D = lazy(() => import('./pages/View3D.jsx'));
 
 function ComingSoon({ title }) {
   return (
-    <div>
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="mt-3 text-base text-muted dark:text-muted-night">{tx('Tính năng này sẽ được làm ở bước sau.')}</p>
+    <div className="flex flex-col gap-1 py-10">
+      <h1 className="font-dot text-5xl leading-none md:text-6xl">{title}</h1>
+      <p className="mt-3 text-base text-muted dark:text-muted-night">{tx('Trang bạn tìm không tồn tại hoặc đã được chuyển đi.')}</p>
       <Link to="/" className="mt-4 inline-block text-base underline">{tx('Về trang chủ')}</Link>
     </div>
   );
@@ -61,6 +61,12 @@ export default function App() {
   const calm = /\/(chon-ghe|thanh-toan|thong-tin|soat-ve|quan-tri)(\/|$)/.test(pathname);
   useScrollReveal(entered && !calm, pathname);
   useLang(); // re-render the whole tree when the language changes
+  // Opening another page starts at its top (links with a #hash scroll to their block instead;
+  // the browser's Back / Forward keeps the scroll position it remembers)
+  const navType = useNavigationType();
+  useEffect(() => {
+    if (!hash && navType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const { user } = useAuth();
   // Seasonal effect, set site-wide by the admin: 'auto' follows the current month, 'off' disables it, or a fixed season
   const [seasonMode, setSeasonMode] = useState('auto');

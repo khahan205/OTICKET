@@ -8,7 +8,7 @@ export const SITE = tmap({
   hotline: '1900 0000',
   hotlineHours: 'Thứ 2 - Chủ nhật (8:00 - 22:00)',
   email: 'hotro@oticket.vn',
-  address: 'Cập nhật địa chỉ văn phòng trong file frontend/src/site.js',
+  address: 'TP. Hồ Chí Minh, Việt Nam',
   company: 'OTICKET',
   since: 2026,
   // Leave empty ('') to hide that social media icon

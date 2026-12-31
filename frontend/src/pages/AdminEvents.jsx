@@ -184,7 +184,7 @@ function CreateEvent({ opt, onCreated, onCancel }) {
             </select>
           )}
           <p className="text-muted dark:text-muted-night">
-            Địa điểm mới chưa có sơ đồ? Nhập sơ đồ bằng lệnh <code>npm run import-layout</code> (xem README), rồi quay lại đây.
+            Địa điểm mới chưa có sơ đồ? Nhập sơ đồ bằng lệnh <code>npm run import-layout</code> trong thư mục backend, rồi quay lại đây.
           </p>
         </div>
       </section>

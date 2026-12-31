@@ -102,7 +102,7 @@ function Scanner({ onCode, paused }) {
             {state === 'denied' && 'Chưa được phép dùng camera'}
             {state === 'none' && 'Thiết bị này không có camera'}
           </p>
-          {state === 'denied' && <p className="text-sm text-neutral-300">Hãy cho phép camera trong cài đặt trình duyệt (cần mở web qua HTTPS hoặc localhost), hoặc nhập mã vé bên dưới.</p>}
+          {state === 'denied' && <p className="text-sm text-neutral-300">Hãy cho phép camera trong cài đặt trình duyệt (cần mở web qua HTTPS), hoặc nhập mã vé bên dưới.</p>}
         </div>
       )}
     </div>
