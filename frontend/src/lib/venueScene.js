@@ -85,7 +85,8 @@ function makeLed(title, warm, purple = false) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const [c0, c1, c2] = purple ? ['#0c0620', '#6d3fd1', '#c4b5fd'] : warm ? ['#140904', '#B7791F', '#FFE2B0'] : ['#07120c', '#00C853', '#39FF7A'];
-  const draw = (t) => {
+  const draw = (t, show) => {
+    if (show) { drawShow(t, show); return; }
     const g = ctx.createLinearGradient(0, 0, 512, 256);
     const k = (Math.sin(t * 0.8) + 1) / 2;
     g.addColorStop(0, c0);
@@ -109,6 +110,84 @@ function makeLed(title, warm, purple = false) {
     ctx.fillText('LIVE', 256, 168);
     texture.needsUpdate = true;
   };
+
+  // ---- Scripted concert: the screen plays visuals in step with the show ----
+  // Song cover from YouTube (loaded with CORS so the canvas can still be used as a texture)
+  let cover = null;
+  let coverId = null;
+  const loadCover = (id) => {
+    if (id === coverId) return;
+    coverId = id;
+    cover = null;
+    if (!id) return;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { if (coverId === id) cover = img; };
+    img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  };
+  const tint = new THREE.Color();
+  const css = (col, f) => `rgb(${Math.round(Math.min(255, col.r * 255 * f))},${Math.round(Math.min(255, col.g * 255 * f))},${Math.round(Math.min(255, col.b * 255 * f))})`;
+  function drawShow(t, show) {
+    loadCover(show.video || null);
+    const lv = show.level;
+    const beat = show.beat;
+    if (show.tint) tint.copy(show.tint); else tint.set(c1);
+    // Background: the show colour, brighter with the energy, a white kick on every beat
+    const g = ctx.createLinearGradient(0, 0, 512, 256);
+    g.addColorStop(0, css(tint, 0.08 + lv * 0.25));
+    g.addColorStop(0.5 + 0.3 * Math.sin(t * 0.9), css(tint, 0.25 + lv * 0.75));
+    g.addColorStop(1, c0);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 256);
+    // Light rays turning behind the picture
+    ctx.save();
+    ctx.translate(256, 118);
+    ctx.rotate(t * 0.25 * (0.4 + show.speed));
+    ctx.fillStyle = `rgba(255,255,255,${0.04 + lv * 0.08})`;
+    for (let i = 0; i < 12; i += 1) {
+      ctx.rotate(Math.PI / 6);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(420, -40); ctx.lineTo(420, 40); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    // Equalizer jumping with the beat
+    ctx.fillStyle = `rgba(255,255,255,${0.18 + lv * 0.25})`;
+    for (let i = 0; i < 24; i += 1) {
+      const h = (14 + (Math.sin(t * 4 * show.speed + i * 0.7) + 1) * 26) * (0.3 + lv) + beat * 50 * (0.5 + 0.5 * Math.sin(i * 2.3));
+      ctx.fillRect(6 + i * 21, 256 - h, 15, h);
+    }
+    // The song cover (16:9 crop of the 4:3 YouTube image) pulsing on the beat, or the event title
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (cover) {
+      const k = 1 + beat * 0.05;
+      const w = 250 * k;
+      const h = 140.6 * k;
+      ctx.shadowColor = css(tint, 1);
+      ctx.shadowBlur = 20 + beat * 30;
+      ctx.drawImage(cover, 0, 45, 480, 270, 256 - w / 2, 92 - h / 2, w, h);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(256 - w / 2, 92 - h / 2, w, h);
+    } else {
+      ctx.fillStyle = '#fff';
+      let size = 50;
+      ctx.font = `800 ${size}px Inter, Arial, sans-serif`;
+      while (ctx.measureText(title).width > 460 && size > 20) { size -= 2; ctx.font = `800 ${size}px Inter, Arial, sans-serif`; }
+      ctx.fillText(title, 256, 92);
+    }
+    if (show.part) {
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 30px Inter, Arial, sans-serif';
+      ctx.fillText(show.part.toUpperCase(), 256, 198);
+    }
+    // Flash on the beat, strobe in the climax
+    const flash = show.strobe ? (Math.floor(t * 14) % 2 ? 0.55 : 0) : beat * 0.28;
+    if (flash > 0.01) { ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, 512, 256); }
+    // Fade to black when the show is dark
+    if (lv < 0.5) { ctx.fillStyle = `rgba(0,0,0,${(0.5 - lv) * 1.4})`; ctx.fillRect(0, 0, 512, 256); }
+    texture.needsUpdate = true;
+  }
   draw(0);
   return { texture, draw };
 }
@@ -980,7 +1059,8 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
       hemi.intensity = base.hemi * (0.18 + 0.82 * level);
       stickBoost = (0.55 + 0.45 * level) * (1 + flash * 0.3);
     }
-    if (!reducedMotion && led.texture && t - lastLed > 0.1) { led.draw(t); for (const c of castleAnim) c.draw(t); lastLed = t; }
+    // during the scripted concert the screens refresh faster so they can flash on the beat
+    if (!reducedMotion && led.texture && t - lastLed > (show ? 0.05 : 0.1)) { led.draw(t, show); for (const c of castleAnim) c.draw(t); lastLed = t; }
     if (!reducedMotion && frame % 2 === 0) placePeople(t);
     if (!reducedMotion) for (const [o, speed] of spin) o.rotation.y = t * speed;
 

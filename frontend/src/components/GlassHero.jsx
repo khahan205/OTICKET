@@ -104,8 +104,8 @@ function startGlass(THREE, RoundedBoxGeometry, hero, canvas, getSlide) {
     // Free band for the three lines: below the menu bar, above the tagline / call to action
     const top = mobile ? 96 : 118;
     const bottom = H - (mobile ? 230 : 170);
-    // the block is about 3.2 font sizes tall (accents above the first line, descenders under the last)
-    let fs = Math.min(H * 0.24, W * (mobile ? 0.24 : 0.13), Math.max(40, (bottom - top) / 3.2));
+    // the block is about 3 font sizes tall (accents above the first line, descenders under the last)
+    let fs = Math.min(H * 0.24, W * (mobile ? 0.24 : 0.13), Math.max(40, (bottom - top) / 3));
     tctx.font = FONT(fs);
     const widest = Math.max(...lines.map((t) => tctx.measureText(t).width));
     const maxW = W * (mobile ? 0.9 : 0.56);
@@ -197,7 +197,7 @@ function startGlass(THREE, RoundedBoxGeometry, hero, canvas, getSlide) {
     // Centred on the headline block (same free band as drawHeadline), a little smaller than the text
     const band = ((mobile ? 96 : 118) + H - (mobile ? 230 : 170)) / 2 / H;
     pivot.position.set(((mobile ? 0.5 : 0.517) - 0.5) * visW, (0.5 - band) * visH, 0);
-    const px = Math.min(H * 0.36, W * (mobile ? 0.37 : 0.235));
+    const px = Math.min(H * 0.3, W * (mobile ? 0.37 : 0.2));
     pivot.scale.setScalar((px / H) * visH);
   };
 
@@ -348,7 +348,7 @@ export default function GlassHero({ count, embedded = false }) {
   const s = SLIDES[slide];
   return (
     <section ref={hero} data-no-rv aria-labelledby="about-title"
-      className={`full-bleed relative h-[100svh] min-h-[520px] overflow-hidden bg-black text-white ${embedded ? '' : '-mt-28'}`}>
+      className={`full-bleed relative h-[max(64dvh,640px)] overflow-hidden bg-black text-white ${embedded ? '' : '-mt-28'}`}>
       <h2 id="about-title" className="sr-only">{tx('Giới thiệu OTICKET')}: {s.lines.map((l) => tx(l)).join(' ')}</h2>
       {plain ? (
         <p className="absolute inset-0 flex flex-col items-center justify-center text-center font-dot text-[clamp(3.5rem,13vw,11rem)] leading-[1.02] text-[#e9e9e9]" aria-hidden="true">
@@ -385,7 +385,7 @@ export default function GlassHero({ count, embedded = false }) {
             {tx('Khám phá ngay')}
           </Link>
           <span className="h-[1.5px] min-w-10 flex-1 bg-white/80" aria-hidden="true" />
-          <span className="outline-num on-dark flex-none translate-y-[6%] text-[clamp(120px,19.8vw,360px)] font-normal leading-none tracking-[-0.02em]" aria-hidden="true">
+          <span className="outline-num on-dark flex-none translate-y-[6%] text-[clamp(110px,min(19.8vw,30vh),360px)] font-normal leading-none tracking-[-0.02em]" aria-hidden="true">
             {String(count ?? slide + 1).padStart(2, '0')}
           </span>
         </div>

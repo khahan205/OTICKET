@@ -154,7 +154,7 @@ function Hero({ ev }) {
         spot.style.setProperty('--mx', `${e.clientX - r.left}px`);
         spot.style.setProperty('--my', `${e.clientY - r.top}px`);
       }}
-      className="full-bleed relative -mt-28 flex min-h-[46rem] flex-col items-center overflow-hidden px-4 pb-10 pt-36 text-white md:min-h-[100dvh] md:px-8">
+      className="full-bleed relative -mt-28 flex min-h-[64dvh] flex-col items-center overflow-hidden px-4 pb-6 pt-32 text-white md:px-8">
       <div className="fade-edges absolute inset-0">
         <Img key={ev.slug} sources={heroSources(ev)} seed={ev.slug} alt={`Banner ${ev.title}`} className="kenburns h-full w-full" />
         <div className="absolute inset-0 bg-[#2a2a2e]/65" aria-hidden="true" />
@@ -163,27 +163,27 @@ function Hero({ ev }) {
         <div className="spotlight" aria-hidden="true" />
       </div>
       <div className="relative flex w-full max-w-[76rem] flex-1 flex-col items-center justify-center text-center">
-        <div className="reveal mb-6" style={{ '--d': '0.05s' }}><BadgeRow className="bob" text={headliner?.name || 'Concert'} /></div>
-        <h1 className={`font-dot max-w-full leading-[1.02] ${long ? 'text-[clamp(2.75rem,7.6vw,7.5rem)]' : 'text-[clamp(3.25rem,9.5vw,9rem)]'}`}>
+        <div className="reveal mb-4" style={{ '--d': '0.05s' }}><BadgeRow className="bob" text={headliner?.name || 'Concert'} /></div>
+        <h1 className={`font-dot max-w-full leading-[1.02] ${long ? 'text-[clamp(2.25rem,5vw,4.75rem)]' : 'text-[clamp(2.75rem,6.5vw,6.25rem)]'}`}>
           <span className="reveal block [filter:none]" style={{ '--d': '0.12s' }}>{bold}</span>
           {thin && <span className="reveal block text-white/70 [filter:none]" style={{ '--d': '0.3s' }}>{thin}</span>}
         </h1>
-        <p className="reveal mt-7 max-w-[44rem] text-lg leading-relaxed md:text-xl text-[#d0d0d0]/80" style={{ '--d': '0.28s' }}>
+        <p className="reveal mt-4 max-w-[40rem] text-base leading-relaxed md:text-lg text-[#d0d0d0]/80" style={{ '--d': '0.28s' }}>
           {[ev.venue.name, ev.venue.address_line].filter(Boolean).join(' · ')}
         </p>
-        <div className="reveal mt-8 flex flex-wrap items-center justify-center gap-3" style={{ '--d': '0.4s' }}>
+        <div className="reveal mt-5 flex flex-wrap items-center justify-center gap-3" style={{ '--d': '0.4s' }}>
           {action}
           <ArrowPill to={`/su-kien/${next.slug}/xem-thu`}>{tx('Xem thử Seatmap 3D')}</ArrowPill>
           <ArrowPill to={`/su-kien/${next.slug}/concert-3d`}>{tx('Xem concert 3D')}</ArrowPill>
           <FavoriteButton eventId={ev.id} initial={ev.is_favorite} />
         </div>
       </div>
-      <dl className={`relative mt-10 grid w-full max-w-[57.5rem] gap-5 text-center ${facts.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+      <dl className={`relative mt-6 grid w-full max-w-[57.5rem] gap-5 text-center ${facts.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
         {facts.map((f, i) => (
           <div key={f.label} className="reveal flex flex-col items-center gap-1" style={{ '--d': `${0.5 + i * 0.08}s` }}>
-            <span className="font-dot text-[2rem] leading-none" aria-hidden="true">{f.icon}</span>
+            <span className="font-dot text-xl leading-none" aria-hidden="true">{f.icon}</span>
             <dt className="order-3 text-[0.8125rem] text-[#8e8e8e]">{f.label}</dt>
-            <dd className="order-2 text-xl tracking-[-0.02em]">{f.value}</dd>
+            <dd className="order-2 text-[1.375rem] tracking-[-0.02em]">{f.value}</dd>
           </div>
         ))}
       </dl>
