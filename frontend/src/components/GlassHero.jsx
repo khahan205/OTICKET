@@ -101,19 +101,23 @@ function startGlass(THREE, RoundedBoxGeometry, hero, canvas, getSlide) {
     const mobile = W < 768 || W / H < 1;
     // the dot shape does not change the glyph widths, so plain Handjet is fine for measuring
     const FONT = (size) => `500 ${size}px Handjet, "Arial Black", Arial, sans-serif`;
-    let fs = Math.min(H * 0.24, W * (mobile ? 0.24 : 0.13));
+    // Free band for the three lines: below the menu bar, above the tagline / call to action
+    const top = mobile ? 96 : 118;
+    const bottom = H - (mobile ? 230 : 170);
+    // the block is about 3.2 font sizes tall (accents above the first line, descenders under the last)
+    let fs = Math.min(H * 0.24, W * (mobile ? 0.24 : 0.13), Math.max(40, (bottom - top) / 3.2));
     tctx.font = FONT(fs);
     const widest = Math.max(...lines.map((t) => tctx.measureText(t).width));
     const maxW = W * (mobile ? 0.9 : 0.56);
     if (widest > maxW) { fs *= maxW / widest; tctx.font = FONT(fs); }
     const gap = fs * 1.02;
-    const cap = fs * 0.62;
     const cx = W * (mobile ? 0.5 : 0.505);
-    const cy = H * (mobile ? 0.45 : 0.468);
     tctx.fillStyle = '#e9e9e9';
     tctx.textAlign = 'center';
     tctx.textBaseline = 'alphabetic';
-    const ys = lines.map((_, i) => cy + cap / 2 + (i - 1) * gap);
+    // Centre the block in the free band: first baseline so that (accent top + last descender) / 2 = band middle
+    const first = (top + bottom) / 2 - ((lines.length - 1) * gap) / 2 + fs * 0.35;
+    const ys = lines.map((_, i) => first + i * gap);
     if (!fontCss) {
       lines.forEach((line, i) => tctx.fillText(line, cx, ys[i]));
       textTexture.needsUpdate = true;
