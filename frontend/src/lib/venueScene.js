@@ -1293,6 +1293,21 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   }
 
   // Where the stage is and how big the hall is, for the cinematic camera of the concert mode
+  // Clear window in the main screen: whatever lies behind the canvas (the YouTube player) shows through it, while
+  // the crowd, speakers and light beams in front still cover it. 16:9, as large as the screen allows.
+  const wide = (w, h) => (w / h > 16 / 9 ? { w: h * (16 / 9), h } : { w, h: w * (9 / 16) });
+  const front = -stage.depth;
+  const videoWall = volcano ? { x: 0, y: stage.height + 4.6, z: -5.93, ...wide(12, 7) }
+    : castle ? { x: sx, y: stage.height + 5, z: front + 0.56, ...wide(Math.min(14, stage.width * 0.44) - 3, 8) }
+      : theater ? { x: sx, y: stage.height + 4.2, z: front + 0.6, ...wide(stage.width * 0.5, 3) }
+        : { x: sx, y: screenY, z: front + 0.75, ...wide(sw, sh) };
+  const videoWindow = new THREE.Mesh(new THREE.PlaneGeometry(videoWall.w, videoWall.h),
+    new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, fog: false }));
+  videoWindow.position.set(videoWall.x, videoWall.y, videoWall.z);
+  videoWindow.visible = false;
+  scene.add(videoWindow);
+  const setVideo = (on) => { videoWindow.visible = on; };
+
   const stageInfo = { x: sx, y: stage.height, z: -stage.depth / 2, width: stage.width, depth: stage.depth, backZ, halfW, roofY, outdoor, club };
-  return { scene, update, dispose, setCrowd: layoutPeople, setEffects, setShow, stageInfo };
+  return { scene, update, dispose, setCrowd: layoutPeople, setEffects, setShow, setVideo, videoWall, stageInfo };
 }

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
-import Venue3D from '../components/Venue3D.jsx';
+import Venue3D, { VIDEO_H, VIDEO_W } from '../components/Venue3D.jsx';
 import { centerSeat, flattenZones } from '../lib/viewRig.js';
 import { STICK_COLORS, defaultStickColor } from '../lib/venueScene.js';
 import { DEFAULT_BPM, DEFAULT_LENGTH, PART_NAMES, formatClock, showAt, youtubeId } from '../lib/concertShow.js';
@@ -47,7 +47,9 @@ export default function Concert3D() {
   const [ui, setUi] = useState({ time: 0, duration: DEFAULT_LENGTH, part: 0 });
 
   const playerRef = useRef(null);
-  const playerBox = useRef(null);
+  const playerBox = useRef(null); // holds the player: in the corner, or behind the clear window of the stage screen
+  const cornerSlot = useRef(null);
+  const [onLed, setOnLed] = useState(true);
   const clock = useRef({ base: 0, since: 0, running: false }); // used when no song is linked
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -114,12 +116,12 @@ export default function Concert3D() {
     setReady(false);
     loadYouTube().then((YT) => {
       if (dead) return;
-      const host = document.createElement('div');
+      const host = document.createElement('div'); // replaced by the player's iframe
       playerBox.current.replaceChildren(host);
       playerRef.current = new YT.Player(host, {
         videoId,
-        width: 200,
-        height: 200,
+        width: '100%',
+        height: '100%',
         playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
         events: {
           onReady: (e) => {
@@ -198,6 +200,20 @@ export default function Concert3D() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  // While the show runs the song plays on the stage screen; before and after it, or on request, in the corner.
+  // Only the style changes: moving the element in the page would reload the video.
+  const ledOn = onLed && withSong && (phase === 'playing' || phase === 'paused');
+  useLayoutEffect(() => {
+    const el = playerBox.current;
+    if (!el) return;
+    if (ledOn) { Object.assign(el.style, { left: 0, top: 0, width: `${VIDEO_W}px`, height: `${VIDEO_H}px`, zIndex: 0, borderRadius: 0 }); return; }
+    const r = cornerSlot.current?.getBoundingClientRect();
+    if (!r?.width) { el.style.visibility = 'hidden'; return; }
+    Object.assign(el.style, {
+      left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: 10, borderRadius: '0.75rem', transform: 'none', visibility: 'visible',
+    });
+  });
+
   const shell = 'site fixed inset-0 z-50 overflow-hidden bg-black text-white';
   if (error) return <div className={`${shell} flex items-center justify-center p-8`}><p role="alert" className="text-lg">{error}. <Link to="/" className="underline">{tx('Về trang chủ')}</Link></p></div>;
   if (!data || !seat) return <div className={`${shell} flex items-center justify-center`}><p>{tx('Đang tải cảnh 3D…')}</p></div>;
@@ -207,8 +223,9 @@ export default function Concert3D() {
 
   return (
     <div className={shell}>
+      <div ref={playerBox} className="absolute origin-top-left overflow-hidden bg-black" style={{ visibility: 'hidden' }} />
       <Venue3D venue={data.venue} event={data.event} zones={data.zones} seats={seats} seat={seat} crowd="full" effects={effects}
-        show={showRef} camera={cam} wheelZoom={cam === 'seat'}
+        show={showRef} camera={cam} videoRef={playerBox} videoOn={ledOn} wheelZoom={cam === 'seat'}
         label={tx('Concert 3D {title}. Ánh sáng, laser và pháo hoa chạy theo kịch bản của show.', { title: data.event.title })} />
 
       {/* Top left: event + current part */}
@@ -298,7 +315,7 @@ export default function Concert3D() {
         </div>
       </div>
 
-      {/* Bottom right: the song. The YouTube player stays visible, as YouTube's terms require */}
+      {/* Bottom right: the song, and the player when it is not on the stage screen */}
       <div className={`${panel} absolute right-4 top-[6.75rem] w-[13.5rem] p-2.5 md:bottom-6 md:right-8 md:top-auto`}>
         <form onSubmit={applySong} className="flex flex-col gap-2">
           <label htmlFor="song" className="text-xs font-semibold text-white/70">{tx('Nhạc từ YouTube')}</label>
@@ -309,7 +326,15 @@ export default function Concert3D() {
           </div>
         </form>
         {songError && <p role="alert" className="mt-2 text-xs text-brand">{songError}</p>}
-        <div ref={playerBox} className={`mt-2 h-[200px] w-[200px] overflow-hidden rounded-xl bg-black ${videoId ? '' : 'hidden'}`} />
+        {videoId && !ledOn && <div ref={cornerSlot} className="mt-2 h-[200px] w-[194px] rounded-xl bg-black" />}
+        {withSong && (phase === 'playing' || phase === 'paused') && (
+          <>
+            <button type="button" aria-pressed={onLed} onClick={() => setOnLed((v) => !v)} className={`${btn} mt-2 h-9 w-full px-3 text-xs`}>
+              {onLed ? tx('Đưa video về góc') : tx('Chiếu video lên LED')}
+            </button>
+            {ledOn && <p className="mt-2 text-xs leading-snug text-white/55">{tx('Video có quảng cáo hoặc chưa chạy? Đưa video về góc để bấm trực tiếp.')}</p>}
+          </>
+        )}
         {!videoId && <p className="mt-2 text-xs leading-snug text-white/55">{tx('Chưa có nhạc: show chạy với nhịp có sẵn trong {time}.', { time: formatClock(DEFAULT_LENGTH) })}</p>}
       </div>
     </div>

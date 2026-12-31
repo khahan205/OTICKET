@@ -976,4 +976,7 @@ export default {
   "Concert 3D {title}. Ánh sáng, laser và pháo hoa chạy theo kịch bản của show.": "3D concert {title}. Lights, lasers and fireworks follow the show's script.",
   "Lưu": "Save",
   "Thao tác không hợp lệ": "Invalid action",
+  "Đưa video về góc": "Move video to the corner",
+  "Chiếu video lên LED": "Show video on the stage screen",
+  "Video có quảng cáo hoặc chưa chạy? Đưa video về góc để bấm trực tiếp.": "Ad showing or video not playing? Move it to the corner to click on it.",
 };

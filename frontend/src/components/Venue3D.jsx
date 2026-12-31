@@ -12,13 +12,17 @@ import { tx } from '../i18n.jsx';
 const TWEEN_MS = 700;
 const FOV = 62;
 const RESET_MS = 500;
+export const VIDEO_W = 640; // size of the video element while it is on the stage screen (px)
+export const VIDEO_H = 360;
 const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2);
 
 // 3D canvas: the camera sits exactly at the seat, the viewer drags / swipes / uses arrow keys to look around.
 // Concert mode: `show` is a ref whose .current() returns the scripted light state each frame (or null),
+// `videoRef` is an element lying under the canvas; while `videoOn`, it is fitted to the main stage screen.
 // `camera="orbit"` flies the camera slowly around the front of the stage instead of sitting at the seat.
 const Venue3D = forwardRef(function Venue3D({
   venue: venueIn, event, zones: zonesIn, seats: seatsIn, seat: seatIn, crowd, label, effects, wheelZoom = true, show, camera: camMode = 'seat',
+  videoRef, videoOn = false,
 }, ref) {
   // Some stage sets place the audience more precisely than the 2D seatmap artwork
   const { venue, zones, seats } = useMemo(() => {
@@ -37,6 +41,8 @@ const Venue3D = forwardRef(function Venue3D({
   effectsRef.current = effects;
   const modeRef = useRef(camMode);
   modeRef.current = camMode;
+  const videoOnRef = useRef(videoOn);
+  videoOnRef.current = videoOn;
   const [status, setStatus] = useState('loading'); // loading | ready | unsupported
 
   useImperativeHandle(ref, () => ({
@@ -55,7 +61,7 @@ const Venue3D = forwardRef(function Venue3D({
     const mount = mountRef.current;
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: Boolean(videoRef), powerPreference: 'high-performance' });
     } catch {
       setStatus('unsupported');
       return undefined;
@@ -90,8 +96,21 @@ const Venue3D = forwardRef(function Venue3D({
     composer.setPixelRatio(Math.min(dpr, 1.5));
     composer.addPass(new RenderPass(built.scene, camera));
     const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.7, 0.5, 0.9);
+    if (videoRef) { // the glow adds light but must not fill the clear window of the stage screen
+      const m = bloom.blendMaterial;
+      Object.assign(m, {
+        blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+        blendSrc: m.premultipliedAlpha ? THREE.OneFactor : THREE.SrcAlphaFactor, blendDst: THREE.OneFactor,
+        blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+      });
+    }
     composer.addPass(bloom);
-    composer.addPass(new OutputPass());
+    const output = new OutputPass();
+    if (videoRef) { // beams and haze over the clear window are see-through (low alpha): soften them so they do not wash out the video
+      const m = output.material;
+      m.fragmentShader = m.fragmentShader.replace(/\}\s*$/, 'float a = clamp( gl_FragColor.a, 0.0, 1.0 ); gl_FragColor = vec4( gl_FragColor.rgb * a, a * a ); }');
+    }
+    composer.addPass(output);
     const r = rig.current;
     const cur = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
     let tween = null;
@@ -149,6 +168,24 @@ const Venue3D = forwardRef(function Venue3D({
     if (wheelZoom) el.addEventListener('wheel', onWheel, { passive: false });
     el.addEventListener('keydown', onKey);
 
+    // Fit the video element to the stage screen with the same perspective as the 3D camera
+    const toCss = new THREE.Matrix4(), step = new THREE.Matrix4();
+    const placeVideo = () => {
+      const v = videoRef?.current;
+      built.setVideo(Boolean(v && videoOnRef.current));
+      if (!v || !videoOnRef.current) return;
+      const w = mount.clientWidth, h = mount.clientHeight, s = built.videoWall;
+      camera.updateMatrixWorld();
+      toCss.set(w / 2, 0, 0, w / 2, 0, -h / 2, 0, h / 2, 0, 0, 0, 0, 0, 0, 0, 1) // screen pixels, flat
+        .multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse)
+        .multiply(step.set(s.w / VIDEO_W, 0, 0, s.x - s.w / 2, 0, -s.h / VIDEO_H, 0, s.y + s.h / 2, 0, 0, 1, s.z, 0, 0, 0, 1));
+      const e = toCss.elements;
+      const depth = [[0, 0], [VIDEO_W, 0], [0, VIDEO_H], [VIDEO_W, VIDEO_H]].map(([x, y]) => e[3] * x + e[7] * y + e[15]);
+      v.style.visibility = Math.min(...depth) > 0.1 ? 'visible' : 'hidden'; // behind the viewer
+      // no depth in CSS: keep only the 2D part of the projection
+      v.style.transform = `matrix3d(${[e[0], e[1], 0, e[3], e[4], e[5], 0, e[7], 0, 0, 1, 0, e[12], e[13], 0, e[15]].map((n) => n.toFixed(8)).join(',')})`;
+    };
+
     const clock = new THREE.Clock();
     const info = built.stageInfo;
     const focus = new THREE.Vector3(info.x, info.y + 2.5, info.z);
@@ -177,6 +214,7 @@ const Venue3D = forwardRef(function Venue3D({
         const y = clamp(info.y + 7 + 3 * Math.sin(t * 0.11) + r.pitchOff * 6, info.y + 3, info.outdoor ? 40 : info.roofY - 1.5);
         camera.position.set(x, y, z);
         camera.lookAt(focus);
+        placeVideo();
         composer.render();
         return;
       }
@@ -201,6 +239,7 @@ const Venue3D = forwardRef(function Venue3D({
       r.pitchOff = clamp(cur.pitch + r.pitchOff, MIN_PITCH, MAX_PITCH) - cur.pitch;
       camera.position.set(cur.x, cur.y, cur.z);
       camera.rotation.set(cur.pitch + r.pitchOff, cur.yaw + r.yawOff, 0);
+      placeVideo();
       composer.render();
     };
     tick();
@@ -235,7 +274,7 @@ const Venue3D = forwardRef(function Venue3D({
   useEffect(() => { if (effects) sceneRef.current?.setEffects(effects); }, [effects]);
 
   return (
-    <div ref={mountRef} className="absolute inset-0 bg-black">
+    <div ref={mountRef} className={`absolute inset-0 ${videoRef ? '' : 'bg-black'}`}>
       {status === 'unsupported' && (
         <div role="alert" className="flex h-full items-center justify-center p-8 text-center text-lg text-neutral-300">
           {tx('Thiết bị hoặc trình duyệt này không hỗ trợ WebGL nên chưa xem thử 3D được. Hãy thử trình duyệt khác hoặc bật tăng tốc phần cứng.')}
