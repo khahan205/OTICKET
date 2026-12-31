@@ -294,6 +294,22 @@ const STEPS = [
       "INSERT INTO site_settings (name, value) VALUES ('once:atvncg-stage', 'done')",
     ],
   },
+  {
+    // Zone names fixed everywhere they are stored, bought tickets included. venue_sections goes last: it is what
+    // `needed` checks, so an interrupted run starts over.
+    name: 'Anh Trai Vượt Ngàn Chông Gai: sửa tên khu Làm Mạnh, Vinh Quy',
+    needed: async () => {
+      const [[r]] = await pool.query(
+        "SELECT COUNT(*) AS n FROM venue_sections WHERE BINARY name LIKE BINARY 'Lâm Mạnh%' OR BINARY name LIKE BINARY 'Vĩnh Quy%'");
+      return r.n > 0;
+    },
+    sql: [
+      ['event_seats', 'seat_label'], ['event_sections', 'label_pattern'], ['event_sections', 'zone_name'],
+      ['order_items', 'seat_label'], ['order_items', 'tier_name'], ['order_items', 'zone_name'],
+      ['ticket_tiers', 'name'], ['venue_sections', 'name'],
+    ].map(([table, col]) => `UPDATE ${table} SET ${col} = REPLACE(REPLACE(${col}, 'Lâm Mạnh', 'Làm Mạnh'), 'Vĩnh Quy', 'Vinh Quy')
+      WHERE BINARY ${col} LIKE BINARY 'Lâm Mạnh%' OR BINARY ${col} LIKE BINARY 'Vĩnh Quy%'`),
+  },
 ];
 
 function quantityOnlyStep(key, slugLike, title) {

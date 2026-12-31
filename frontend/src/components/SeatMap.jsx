@@ -4,6 +4,7 @@ import {
   boundsOf, centroid, padBounds, stageBounds, stageShapes, toPath, unionBounds, zoneOutline,
 } from '../lib/geometry.js';
 import { byQuantity } from '../lib/assignment.js';
+import { zoneAreas } from '../lib/mapAreas.js';
 import { tx } from '../i18n.jsx';
 
 const R = 0.22;               // seat radius (meters)
@@ -88,10 +89,12 @@ function Artwork({ map, size, opacity = 1 }) {
 // zones[].seats: [id, seat label, x, y, status, z] (0 free, 1 taken, 2 held by you)
 export default function SeatMap({ zones, venue, picked, focus, onFocus, onToggleSeat }) {
   const infos = useMemo(() => zones.map((z) => {
-    const outline = zoneOutline(z);
+    // On the organizer's artwork use the shape as drawn; zones with pickable seats keep the outline around their seats
+    const areas = byQuantity(z) ? zoneAreas(venue.map, z.zone_code) : null;
+    const outline = areas ? areas[0] : zoneOutline(z);
     const free = z.seats.filter((s) => s[4] !== 1).length;
-    return { ...z, outline, b: boundsOf(outline), free };
-  }), [zones]);
+    return { ...z, outline, path: (areas || [outline]).map(toPath).join(''), b: boundsOf((areas || [outline]).flat()), free };
+  }), [zones, venue.map]);
 
   const allBounds = useMemo(
     () => infos.reduce((acc, z) => unionBounds(acc, z.b), stageBounds(venue)),
@@ -122,7 +125,7 @@ export default function SeatMap({ zones, venue, picked, focus, onFocus, onToggle
       {!f && art && infos.map((z) => {
         const soldOut = z.free === 0;
         return (
-          <path key={z.zone_code} d={toPath(z.outline)} fill={soldOut ? 'rgb(0 0 0 / 0.62)' : 'transparent'} stroke="transparent"
+          <path key={z.zone_code} d={z.path} fill={soldOut ? 'rgb(0 0 0 / 0.62)' : 'transparent'} stroke="transparent"
             strokeWidth={fontSize * 0.12} strokeLinejoin="round"
             className={`outline-none transition-[fill,stroke] ${soldOut ? 'cursor-not-allowed' : 'cursor-pointer hover:fill-white/25 hover:stroke-white focus-visible:fill-white/30 focus-visible:stroke-white'}`}
             role="button" tabIndex={0} aria-label={zoneAria(z, soldOut)}
@@ -137,14 +140,14 @@ export default function SeatMap({ zones, venue, picked, focus, onFocus, onToggle
         const soldOut = z.free === 0;
         return (
           <g key={z.zone_code}>
-            <path d={toPath(z.outline)} fill={soldOut ? GRAY : z.color} fillOpacity={soldOut ? 0.6 : 0.88}
+            <path d={z.path} fill={soldOut ? GRAY : z.color} fillOpacity={soldOut ? 0.6 : 0.88}
               stroke="#121212" strokeWidth={fontSize * 0.08} strokeLinejoin="round" />
             <text x={l.cx} y={l.cy} dominantBaseline="central" textAnchor="middle" fill="#FFFFFF" fontSize={l.size} fontWeight="700"
               stroke="#121212" strokeWidth={l.size * 0.14} paintOrder="stroke" pointerEvents="none"
               transform={l.angle ? `rotate(${l.angle.toFixed(1)} ${l.cx} ${l.cy})` : undefined}>
               {z.zone_name}
             </text>
-            <path d={toPath(z.outline)} fill="transparent" className="cursor-pointer outline-none hover:fill-white/15 focus-visible:fill-white/20"
+            <path d={z.path} fill="transparent" className="cursor-pointer outline-none hover:fill-white/15 focus-visible:fill-white/20"
               role="button" tabIndex={0} aria-label={zoneAria(z, soldOut)}
               onClick={() => onFocus(z.zone_code)} onKeyDown={openZone(z.zone_code)}>
               <title>{zoneTitle(z, soldOut)}</title>
@@ -160,7 +163,7 @@ export default function SeatMap({ zones, venue, picked, focus, onFocus, onToggle
         const size = fontSize * 2.6;
         return (
           <g pointerEvents="none">
-            <path d={toPath(f.outline)} fill={soldOut ? GRAY : f.color} fillOpacity={soldOut ? 0.6 : 0.8}
+            <path d={f.path} fill={soldOut ? GRAY : f.color} fillOpacity={soldOut ? 0.6 : 0.8}
               stroke={soldOut ? GRAY : f.color} strokeWidth={fontSize * 0.1} strokeLinejoin="round" />
             <text x={l.cx} y={l.cy} textAnchor="middle" fill="#FFFFFF" stroke="#121212" strokeWidth={size * 0.12} paintOrder="stroke" fontWeight="800">
               <tspan x={l.cx} dy={-size * 0.2} fontSize={size}>{f.zone_name}</tspan>
@@ -174,7 +177,7 @@ export default function SeatMap({ zones, venue, picked, focus, onFocus, onToggle
 
       {f && !byQuantity(f) && (
         <g>
-          <path d={toPath(f.outline)} fill={f.color} fillOpacity="0.1" stroke={f.color} strokeWidth={fontSize * 0.08} />
+          <path d={f.path} fill={f.color} fillOpacity="0.1" stroke={f.color} strokeWidth={fontSize * 0.08} />
           {f.seats.map((s) => {
             const isPicked = picked.has(s[0]);
             const free = s[4] !== 1;

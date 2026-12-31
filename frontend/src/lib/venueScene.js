@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { convexHull, inflate } from './geometry.js';
 import { buildVolcano } from './volcanoStage.js';
+import { buildDoll } from './dollPerformer.js';
 
 // Builds the venue's 3D scene from seatmap data. No DOM needed (except canvas drawings: LED screen, glow).
 // three.js coordinates: X = API x, Y = height (API z), Z = API y (away from the stage toward +Z).
@@ -709,6 +710,19 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     return { mesh: p, x: sx + px };
   });
   const lead = performers[club ? 0 : 1];
+  let doll = null;
+  if (castle) { // the singer doll takes the place of the lead silhouette
+    doll = buildDoll();
+    textures.push(...doll.textures);
+    scene.remove(lead.mesh);
+    lead.mesh.geometry.dispose();
+    doll.group.position.set(lead.x, stage.height, lead.mesh.position.z);
+    scene.add(doll.group);
+    lead.mesh = doll.group;
+    lead.ground = 0; // its origin is at the feet, not at the waist
+    // the others step aside so they do not hide the singer
+    for (const p of performers) if (p !== lead) p.mesh.position.z -= 1.2;
+  }
 
   // ---- Lighting truss and beams ----
   const trussY = volcano ? stage.height + 16.6 : club ? roofY - 0.6 : stage.height + (castle ? 22 : theater ? 11.6 : sh + 3.6);
@@ -738,13 +752,13 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     for (const side of [-1, 1]) {
       const geo = new THREE.CylinderGeometry(0.12, 1.1, 1, 20, 1, true);
       geo.translate(0, -0.5, 0);
-      const cone = new THREE.Mesh(geo, glowMat(0xfff1d6, theater ? 0.09 : 0.06));
+      const cone = new THREE.Mesh(geo, glowMat(0xfff1d6, theater ? 0.09 : castle ? 0.02 : 0.06));
       cone.position.set(side * Math.min(halfW * 0.45, 25), sy, sz);
       scene.add(cone);
       spots.push(cone);
     }
   }
-  const spotDisc = new THREE.Mesh(new THREE.CircleGeometry(1.3, 28), glowMat(0xfff1d6, 0.28));
+  const spotDisc = new THREE.Mesh(new THREE.CircleGeometry(1.3, 28), glowMat(0xfff1d6, castle ? 0.16 : 0.28));
   spotDisc.rotation.x = -Math.PI / 2;
   if (spots.length) scene.add(spotDisc);
 
@@ -1131,12 +1145,13 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     // Performers
     if (!reducedMotion) {
       performers.forEach((p, i) => {
-        if (p === lead && !club) p.mesh.position.x = sx + Math.sin(mt * 0.22) * stage.width * 0.22;
+        if (p === lead && !club) p.mesh.position.x = sx + Math.sin(mt * 0.22) * stage.width * (doll ? 0.13 : 0.22);
         else p.mesh.position.x = p.x + Math.sin(mt * 1.5 + i) * 0.15;
         // jumps get bigger with the energy of the show
-        p.mesh.position.y = stage.height + 0.95 + Math.abs(Math.sin(mt * 3 + i)) * (show ? 0.06 + level * 0.22 : 0.06);
+        p.mesh.position.y = stage.height + (p.ground ?? 0.95) + Math.abs(Math.sin(mt * 3 + i)) * (show ? 0.06 + level * 0.22 : 0.06);
       });
     }
+    if (doll && !reducedMotion) doll.pose(mt, show ? level : 0.7, flash, Math.cos(mt * 0.22));
     // Followspots track the lead performer
     target.set(lead.mesh.position.x, stage.height + 0.1, lead.mesh.position.z);
     for (const s of spots) {

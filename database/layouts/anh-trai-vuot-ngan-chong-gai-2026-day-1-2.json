@@ -222,13 +222,13 @@
    "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu, túi vải"
   },
   {
-   "name": "Vĩnh Quy 1",
+   "name": "Vinh Quy 1",
    "price": 3000000,
    "color": "#8E5BD6",
    "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu"
   },
   {
-   "name": "Vĩnh Quy 2",
+   "name": "Vinh Quy 2",
    "price": 3000000,
    "color": "#8E5BD6",
    "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu"
@@ -258,13 +258,13 @@
    "description": "Vòng tay, thẻ thông hành, khăn bandana, huy hiệu"
   },
   {
-   "name": "Lâm Mạnh 1",
+   "name": "Làm Mạnh 1",
    "price": 2000000,
    "color": "#3A6FD8",
    "description": "Vòng tay, thẻ thông hành"
   },
   {
-   "name": "Lâm Mạnh 2",
+   "name": "Làm Mạnh 2",
    "price": 2000000,
    "color": "#3A6FD8",
    "description": "Vòng tay, thẻ thông hành"
@@ -839,7 +839,7 @@
   },
   {
    "code": "VQ1",
-   "name": "Vĩnh Quy 1",
+   "name": "Vinh Quy 1",
    "kind": "seated",
    "polygon": [
     [
@@ -865,11 +865,11 @@
    ],
    "base": 3.3,
    "rise": 0.25,
-   "tier": "Vĩnh Quy 1"
+   "tier": "Vinh Quy 1"
   },
   {
    "code": "VQ2",
-   "name": "Vĩnh Quy 2",
+   "name": "Vinh Quy 2",
    "kind": "seated",
    "polygon": [
     [
@@ -895,7 +895,7 @@
    ],
    "base": 3.3,
    "rise": 0.25,
-   "tier": "Vĩnh Quy 2"
+   "tier": "Vinh Quy 2"
   },
   {
    "code": "SN1",
@@ -1027,7 +1027,7 @@
   },
   {
    "code": "LM1",
-   "name": "Lâm Mạnh 1",
+   "name": "Làm Mạnh 1",
    "kind": "seated",
    "polygon": [
     [
@@ -1053,11 +1053,11 @@
    ],
    "base": 8.7,
    "rise": 0.25,
-   "tier": "Lâm Mạnh 1"
+   "tier": "Làm Mạnh 1"
   },
   {
    "code": "LM2",
-   "name": "Lâm Mạnh 2",
+   "name": "Làm Mạnh 2",
    "kind": "seated",
    "polygon": [
     [
@@ -1083,7 +1083,7 @@
    ],
    "base": 8.7,
    "rise": 0.25,
-   "tier": "Lâm Mạnh 2"
+   "tier": "Làm Mạnh 2"
   },
   {
    "code": "MN1",
