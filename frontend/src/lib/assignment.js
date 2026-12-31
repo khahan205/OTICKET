@@ -6,9 +6,9 @@ import { tx, tmap } from '../i18n.jsx';
 //   seated + payment_order    -> choose a quantity, whoever pays first gets better seats
 export const byQuantity = (z) => z.kind === 'standing' || (z.assignment != null && z.assignment !== 'pick');
 
+// Short label next to a tier name; payment order is only explained while buying (quantityHint)
 export const ASSIGNMENT_SHORT = tmap({
   random: 'ghế ngẫu nhiên',
-  payment_order: 'xếp ghế theo thứ tự thanh toán',
 });
 
 export function quantityHint(z, free) {
@@ -19,4 +19,8 @@ export function quantityHint(z, free) {
   return tx('Khu này xếp ghế theo thứ tự thanh toán: ai thanh toán trước được xếp ghế gần sân khấu và gần giữa hơn (các vé trong cùng đơn ngồi cạnh nhau nếu còn chỗ). Còn {free} chỗ.', { free });
 }
 
-export const quantityUnit = (z) => (z.kind === 'standing' ? tx('vé đứng') : tx('vé · {v0}', { v0: ASSIGNMENT_SHORT[z.assignment] }));
+export const quantityUnit = (z) => {
+  if (z.kind === 'standing') return tx('vé đứng');
+  const note = ASSIGNMENT_SHORT[z.assignment];
+  return note ? tx('vé · {v0}', { v0: note }) : tx('vé');
+};
