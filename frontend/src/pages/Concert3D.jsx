@@ -13,9 +13,10 @@ const panel = 'rounded-2xl border border-white/15 bg-black/60 backdrop-blur';
 const btn = 'flex h-11 items-center justify-center gap-2 rounded-full border border-white/25 px-4 text-sm font-semibold hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40';
 const bigBtn = 'glow-hover mt-7 flex h-14 items-center gap-2 rounded-full bg-white px-8 text-base font-bold text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white';
 const PART_STARTS = [0, 0.06, 0.25, 0.32, 0.55, 0.68, 0.92];
-const PRE_SHOW = { level: 0.22, speed: 0.3, beat: 0, lasers: false, sparks: false, fireworks: false, strobe: false, tint: null };
+const PRE_SHOW = { idle: true, level: 0.22, speed: 0.3, beat: 0, lasers: false, sparks: false, fireworks: false, strobe: false, tint: null };
 const POLL_MS = 2000;
 const SEEK_GAP_MS = 5000; // give the player time to buffer before correcting it again
+const START_GAP_MS = 20000;
 const DRIFT = 1.5; // seconds the music may be off before it is pulled back to the show clock
 
 // Load the official YouTube IFrame Player API once
@@ -59,6 +60,7 @@ export default function Concert3D() {
   const offset = useRef(0); // server clock minus this device's clock (ms)
   const playerRef = useRef(null);
   const playerBox = useRef(null);
+  const lastSeek = useRef({ at: 0, key: '' });
 
   useEffect(() => {
     api(`/events/${key}/seats`).then((d) => {
@@ -126,6 +128,7 @@ export default function Concert3D() {
     let dead = false;
     setSongError('');
     setReady(false);
+    lastSeek.current = { at: 0, key: '' };
     loadYouTube().then((YT) => {
       if (dead) return;
       const host = document.createElement('div');
@@ -155,7 +158,6 @@ export default function Concert3D() {
 
   // Keep the music on the show clock; refresh the time line
   const sentDuration = useRef(null);
-  const lastSeek = useRef({ at: 0, key: '' });
   useEffect(() => {
     const id = setInterval(() => {
       setTick((n) => n + 1);
@@ -166,17 +168,22 @@ export default function Concert3D() {
       const state = p.getPlayerState();
       const cur = p.getCurrentTime() || 0;
       if (c.phase === 'playing') {
-        // Pull the music back when it drifts, but not over and over while it is still buffering.
-        // A new admin action (play / seek) is followed right away.
         const action = `${liveRef.current.at}`;
-        if (Math.abs(cur - c.time) > DRIFT && (lastSeek.current.key !== action || Date.now() - lastSeek.current.at > SEEK_GAP_MS)) {
-          lastSeek.current = { at: Date.now(), key: action };
-          p.seekTo(c.time, true);
+        const since = Date.now() - lastSeek.current.at;
+        const did = () => { lastSeek.current = { at: Date.now(), key: action }; };
+        if (state === YT.PLAYING || state === YT.PAUSED) {
+          // Pull the music back when it drifts, leaving time to buffer; follow a new admin action right away
+          if (Math.abs(cur - c.time) > DRIFT && (lastSeek.current.key !== action || since > SEEK_GAP_MS)) { p.seekTo(c.time, true); did(); }
+          if (state === YT.PAUSED) p.playVideo();
+        } else if (state !== YT.BUFFERING && (!lastSeek.current.at || since > START_GAP_MS)) {
+          // Not started yet: YouTube only starts reliably from the beginning, the jump to the right spot follows
+          // once it plays. Asking again too soon would restart the loading (or an ad), so wait in between.
+          p.playVideo();
+          lastSeek.current = { at: Date.now(), key: '' };
         }
-        if (state !== YT.PLAYING && state !== YT.BUFFERING) p.playVideo();
       } else {
         if (state === YT.PLAYING || state === YT.BUFFERING) p.pauseVideo();
-        if (c.phase !== 'ended' && Math.abs(cur - c.time) > 1) p.seekTo(c.time, true);
+        if (state === YT.PAUSED && c.phase === 'paused' && Math.abs(cur - c.time) > 1) p.seekTo(c.time, true);
       }
       // The admin's player tells the server how long the song is, so everyone stretches the show the same way
       const d = Math.round(p.getDuration?.() || 0);

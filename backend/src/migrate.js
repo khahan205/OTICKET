@@ -281,6 +281,19 @@ const STEPS = [
   // seated zones of these concerts sell by quantity, seats assigned by payment order
   quantityOnlyStep('atvncg-seating', 'anh-trai-vuot-ngan-chong-gai-2026-day-%', 'Anh Trai Vượt Ngàn Chông Gai'),
   quantityOnlyStep('giua-mot-van-seating', 'giua-mot-van-tour-mo-rong%', 'Giữa Một Vạn Tour'),
+  {
+    // 3D stage rebuilt from the organizer's renders (frontend/src/lib/volcanoStage.js); seats and tickets are untouched
+    name: 'Anh Trai Vượt Ngàn Chông Gai: sân khấu 3D theo bản dựng của ban tổ chức',
+    needed: async () => {
+      const [[r]] = await pool.query("SELECT COUNT(*) AS n FROM site_settings WHERE name = 'once:atvncg-stage'");
+      return r.n === 0;
+    },
+    sql: [
+      `UPDATE events SET stage_layout = JSON_SET(stage_layout, '$.set', 'volcano')
+       WHERE slug LIKE 'anh-trai-vuot-ngan-chong-gai-2026-day-%' AND stage_layout IS NOT NULL`,
+      "INSERT INTO site_settings (name, value) VALUES ('once:atvncg-stage', 'done')",
+    ],
+  },
 ];
 
 function quantityOnlyStep(key, slugLike, title) {

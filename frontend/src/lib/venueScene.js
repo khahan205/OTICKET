@@ -2,6 +2,7 @@ import { tmap } from '../i18n.jsx';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { convexHull, inflate } from './geometry.js';
+import { buildVolcano } from './volcanoStage.js';
 
 // Builds the venue's 3D scene from seatmap data. No DOM needed (except canvas drawings: LED screen, glow).
 // three.js coordinates: X = API x, Y = height (API z), Z = API y (away from the stage toward +Z).
@@ -12,7 +13,8 @@ import { convexHull, inflate } from './geometry.js';
 //   theater – theater: proscenium arch and velvet curtains, chandelier, warm golden light, no lasers
 //   outdoor – outdoor: starry sky, moon, distant city, stage roof arches, speaker towers, fireworks
 //   club    – club: low ceiling, DJ booth, disco ball, neon lights, many lasers and haze
-// A stage "set" (venue.set) can replace the default stage build, e.g. "castle": a purple-lit castle facade.
+// A stage "set" (venue.set) can replace the default stage build, e.g. "castle": a purple-lit castle facade,
+// "volcano": the Anh Trai Vượt Ngàn Chông Gai stage (volcanoStage.js).
 
 const BRAND = 0x00c853;
 const NEON = 0x39ff7a;
@@ -47,13 +49,18 @@ const CASTLE_THEME = {
   beamColors: [0xa78bfa, 0xffffff, 0xc4b5fd, 0x8b5cf6], laserColors: [0xc4b5fd, 0xa78bfa], hazeColor: 0x7c5cbf, sticks: 0.8,
 };
 const LILAC = 0xc4b5fd;
+// Red and white light over a dusk sky, used with the volcano stage set
+const VOLCANO_THEME = {
+  ...THEMES.outdoor, bg: 0x0d0b1c, fog: 0.0035, ambient: [0xb0a8d0, 0.6], wash: [0xff4a2a, 0xff7a3a],
+  beamColors: [0xff3b28, 0xffffff, 0xff7a3a, 0xffffff], laserColors: [0xff3b28, 0xffa060], hazeColor: 0xa04838, sticks: 0.85,
+};
 
 export const STICK_COLORS = tmap([
   { name: 'Xanh neon', hex: '#39FF7A' }, { name: 'Trắng', hex: '#FFFFFF' }, { name: 'Xanh dương', hex: '#38BDF8' },
   { name: 'Vàng', hex: '#FACC15' }, { name: 'Đỏ', hex: '#F87171' }, { name: 'Tím', hex: '#A78BFA' },
 ]);
 // Lightstick color picked first: purple for the castle set, neon green elsewhere
-export const defaultStickColor = (venue) => (venue?.set === 'castle' ? '#A78BFA' : STICK_COLORS[0].hex);
+export const defaultStickColor = (venue) => (venue?.set === 'castle' ? '#A78BFA' : venue?.set === 'volcano' ? '#FFFFFF' : STICK_COLORS[0].hex);
 
 function box(w, h, d, color, { basic = false, x = 0, y = 0, z = 0 } = {}) {
   const mat = basic ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color });
@@ -78,13 +85,13 @@ function canvas2d(w, h) {
 }
 
 // LED screen: animated image drawn on a canvas (falls back to a flat color without canvas)
-function makeLed(title, warm, purple = false) {
+function makeLed(title, warm, purple = false, fiery = false) {
   const c = canvas2d(512, 256);
   if (!c) return { texture: null, draw() {} };
   const { canvas, ctx } = c;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const [c0, c1, c2] = purple ? ['#0c0620', '#6d3fd1', '#c4b5fd'] : warm ? ['#140904', '#B7791F', '#FFE2B0'] : ['#07120c', '#00C853', '#39FF7A'];
+  const [c0, c1, c2] = fiery ? ['#160303', '#d8351c', '#ffb066'] : purple ? ['#0c0620', '#6d3fd1', '#c4b5fd'] : warm ? ['#140904', '#B7791F', '#FFE2B0'] : ['#07120c', '#00C853', '#39FF7A'];
   const draw = (t, show) => {
     if (show) { drawShow(t, show); return; }
     const g = ctx.createLinearGradient(0, 0, 512, 256);
@@ -343,7 +350,8 @@ function floorShape(poly, color, y) {
 export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', viewerSeatId = null, reducedMotion = false }) {
   const type = THEMES[venue.type] ? venue.type : 'arena';
   const castle = venue.set === 'castle';
-  const theme = castle ? CASTLE_THEME : THEMES[type];
+  const volcano = venue.set === 'volcano';
+  const theme = castle ? CASTLE_THEME : volcano ? VOLCANO_THEME : THEMES[type];
   const outdoor = type === 'outdoor';
   const theater = type === 'theater';
   const club = type === 'club';
@@ -380,7 +388,9 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
 
   // ---- Building shell / sky ----
   const spin = []; // objects that spin every frame: [object, speed]
-  if (outdoor) {
+  if (volcano) {
+    // sky and ground come with the set
+  } else if (outdoor) {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshLambertMaterial({ color: 0x0b1410 }));
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
@@ -482,6 +492,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   // ---- Main stage ----
   const rim = castle ? LILAC : theater ? GOLD : club ? CYAN : BRAND;
   const stg = new THREE.Group();
+  stg.visible = !volcano; // the volcano set has its own deck, catwalk and small stage
   stg.position.x = sx;
   stg.add(box(stage.width, stage.height, stage.depth, theater ? 0x2a1a12 : 0x16121c, { y: stage.height / 2, z: -stage.depth / 2 }));
   stg.add(box(stage.width, 0.14, 0.14, rim, { basic: true, y: stage.height - 0.08, z: 0.04 })); // LED strip along the stage front edge
@@ -491,14 +502,14 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   scene.add(stg);
 
   // ---- Catwalk (runway into the audience) and secondary stages ----
-  for (const r of venue.runways || []) {
+  for (const r of (!volcano && venue.runways) || []) {
     const len = r.y1 - r.y0;
     scene.add(box(r.width, stage.height, len, 0x16121c, { x: r.x, y: stage.height / 2, z: r.y0 + len / 2 }));
     for (const side of [-1, 1]) {
       scene.add(box(0.1, 0.1, len, rim, { basic: true, x: r.x + side * (r.width / 2 + 0.02), y: stage.height - 0.06, z: r.y0 + len / 2 }));
     }
   }
-  for (const p of venue.platforms || []) {
+  for (const p of (!volcano && venue.platforms) || []) {
     const side = p.shape === 'diamond' ? p.size / Math.SQRT2 : p.size;
     if (p.shape === 'round') {
       const plat = new THREE.Mesh(new THREE.CylinderGeometry(p.size / 2, p.size / 2, stage.height, 40), new THREE.MeshLambertMaterial({ color: 0x16121c }));
@@ -515,21 +526,25 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     scene.add(plat, edge);
   }
   // Technical area (FOH: sound and lighting desks) in the audience
-  for (const f of venue.features || []) {
+  for (const f of (!volcano && venue.features) || []) {
     scene.add(box(f.w, f.h, f.d, 0x1c1a22, { x: f.x, y: f.h / 2, z: f.y }));
     scene.add(box(f.w + 0.2, 0.08, f.d + 0.2, 0x3a3a46, { x: f.x, y: f.h + 0.04, z: f.y }));
   }
 
   // ---- LED screens ----
   const castleAnim = []; // animated textures of the castle set (curtain)
-  const led = makeLed(event.title, theater, castle);
+  const led = makeLed(event.title, theater, castle, volcano);
   if (led.texture) textures.push(led.texture);
   const screenCfg = venue.screen;
   const sw = screenCfg?.width ?? stage.width * 0.7;
   const sh = screenCfg?.height ?? (club ? 3.6 : 6);
   const screenY = stage.height + sh / 2 + (club ? 0.6 : 0.9);
   const ledMaterial = (fallback) => new THREE.MeshBasicMaterial(led.texture ? { map: led.texture } : { color: fallback });
-  if (castle) {
+  let volcanoSet = null;
+  if (volcano) {
+    volcanoSet = buildVolcano({ scene, glow, led });
+    textures.push(...volcanoSet.textures);
+  } else if (castle) {
     buildCastle();
   } else if (theater) {
     // Theater: backdrop, gilded proscenium arch, pleated velvet curtains on both sides
@@ -568,7 +583,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   }
 
   // ---- Speakers ----
-  if (!theater && !castle) {
+  if (!theater && !castle && !volcano) {
     if (club) {
       for (const side of [-1, 1]) {
         for (let k = 0; k < 2; k += 1) scene.add(box(1.2, 1.1, 1, 0x101014, { x: sx + side * (stage.width / 2 + 1.1), y: 0.55 + k * 1.1, z: -0.8 }));
@@ -586,7 +601,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   }
 
   // ---- Outdoor stage roof arches + delay speaker towers ----
-  if (outdoor) {
+  if (outdoor && !volcano) {
     const r = stage.width / 2 + 2.5;
     const archMat = new THREE.MeshLambertMaterial({ color: 0x24242c });
     for (let k = 0; k < 4; k += 1) {
@@ -655,7 +670,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   const perfMat = new THREE.MeshBasicMaterial({ color: 0x050308 });
   const performers = (club ? [0] : [-3.2, 0, 3.4]).map((px) => {
     const p = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.1, 3, 8), perfMat);
-    const z = club ? -stage.depth * 0.55 : -stage.depth * 0.45;
+    const z = volcano ? 3.5 : club ? -stage.depth * 0.55 : -stage.depth * 0.45;
     p.position.set(sx + px, stage.height + 0.95, z);
     scene.add(p);
     return { mesh: p, x: sx + px };
@@ -663,13 +678,13 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   const lead = performers[club ? 0 : 1];
 
   // ---- Lighting truss and beams ----
-  const trussY = club ? roofY - 0.6 : stage.height + (castle ? 22 : theater ? 11.6 : sh + 3.6);
-  scene.add(box(stage.width + 2, 0.25, 0.25, 0x2a2a33, { x: sx, y: trussY, z: -stage.depth * 0.55 }));
-  scene.add(box(stage.width + 2, 0.25, 0.25, 0x2a2a33, { x: sx, y: trussY, z: -2.2 }));
+  const trussY = volcano ? stage.height + 16.6 : club ? roofY - 0.6 : stage.height + (castle ? 22 : theater ? 11.6 : sh + 3.6);
+  const trussW = volcano ? 21 : stage.width + 1;
+  if (!volcano) for (const z of [-stage.depth * 0.55, -2.2]) scene.add(box(stage.width + 2, 0.25, 0.25, 0x2a2a33, { x: sx, y: trussY, z }));
   const beams = [];
   const reach = Math.min(Math.max(maxZ * 0.3, club ? 6 : 14), 40); // how far into the audience the beams sweep
   for (let i = 0; i < theme.beams; i += 1) {
-    const fx = sx + ((i + 0.5) / theme.beams - 0.5) * (stage.width + 1);
+    const fx = sx + ((i + 0.5) / theme.beams - 0.5) * trussW;
     const fz = i % 2 ? -2.2 : -stage.depth * 0.55;
     const g = new THREE.Group();
     g.position.set(fx, trussY - 0.2, fz);
@@ -702,7 +717,8 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
 
   // ---- Lasers sweeping from behind the stage ----
   const lasers = new THREE.Group();
-  if (castle) lasers.position.set(sx, stage.height + 15.9, -stage.depth + 0.8); // on top of the castle gate
+  if (volcano) lasers.position.set(sx, stage.height + 10.6, 1.2); // above the LED walls
+  else if (castle) lasers.position.set(sx, stage.height + 15.9, -stage.depth + 0.8); // on top of the castle gate
   else lasers.position.set(sx, stage.height + Math.min(sh, 8) + (club ? 0.4 : 1.5), -stage.depth + 1);
   lasers.rotation.order = 'YXZ';
   const laserLen = backZ - frontZ + 30;
@@ -739,7 +755,8 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   const sv = new Float32Array(SPARK_N * 3);
   const sAge = new Float32Array(SPARK_N);
   const sLife = new Float32Array(SPARK_N);
-  const fountains = [-0.42, -0.15, 0.15, 0.42].map((k) => sx + k * stage.width);
+  const fountains = [-0.42, -0.15, 0.15, 0.42].map((k) => sx + k * (volcano ? 38 : stage.width));
+  const sparkZ = volcano ? 7.8 : -0.4;
   if (SPARK_N) scene.add(sparks.pts);
 
   // ---- Fireworks (outdoor) ----
@@ -768,11 +785,15 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     tmp.scale.set(1, 1, 1);
     tmp.position.set(s.x, s.z - 0.05, s.y);
     tmp.updateMatrix();
+    const sofa = volcano && s.zone_code.startsWith('SVIP'); // S-VIP guests sit on white sofas
+    if (sofa) { tmp.scale.set(2.1, 2.6, 1.5); tmp.updateMatrix(); }
     cushion.setMatrixAt(i, tmp.matrix);
-    tmp.position.set(s.x + back[0] * 0.19, s.z + 0.15, s.y + back[1] * 0.19);
+    if (sofa) tmp.scale.set(2.1, 1.3, 2.4);
+    tmp.position.set(s.x + back[0] * (sofa ? 0.3 : 0.19), s.z + (sofa ? 0.2 : 0.15), s.y + back[1] * (sofa ? 0.3 : 0.19));
     tmp.updateMatrix();
     backrest.setMatrixAt(i, tmp.matrix);
-    col.set(s.st === 1 ? 0x2c2c2c : s.color).multiplyScalar(s.st === 1 ? 1 : 0.6);
+    tmp.scale.set(1, 1, 1);
+    col.set(sofa ? 0xb9bccb : s.st === 1 ? 0x2c2c2c : s.color).multiplyScalar(sofa || s.st === 1 ? 1 : 0.6);
     cushion.setColorAt(i, col);
     backrest.setColorAt(i, col);
     if (s.z > 0.12) {
@@ -961,7 +982,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
         if (!active || Math.random() > 0.3) { sparks.pos[j + 1] = -1000; continue; }
         sparks.pos[j] = fountains[i % fountains.length] + (Math.random() - 0.5) * 0.2;
         sparks.pos[j + 1] = stage.height + 0.1;
-        sparks.pos[j + 2] = -0.4;
+        sparks.pos[j + 2] = sparkZ;
         sv[j] = (Math.random() - 0.5) * 1.2;
         sv[j + 1] = 5 + Math.random() * 3.5;
         sv[j + 2] = (Math.random() - 0.5) * 1.2 + 0.3;
@@ -1063,6 +1084,8 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     if (!reducedMotion && led.texture && t - lastLed > (show ? 0.05 : 0.1)) { led.draw(t, show); for (const c of castleAnim) c.draw(t); lastLed = t; }
     if (!reducedMotion && frame % 2 === 0) placePeople(t);
     if (!reducedMotion) for (const [o, speed] of spin) o.rotation.y = t * speed;
+
+    if (volcanoSet && (!reducedMotion || frame === 1)) volcanoSet.update(t, show);
 
     // Performers
     if (!reducedMotion) {

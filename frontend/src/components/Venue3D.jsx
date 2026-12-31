@@ -1,10 +1,11 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildVenueScene } from '../lib/venueScene.js';
+import { volcanoPlan } from '../lib/volcanoStage.js';
 import { MAX_PITCH, MAX_YAW_OFFSET, MIN_PITCH, baseAngles, clamp, eyeOf } from '../lib/viewRig.js';
 import { tx } from '../i18n.jsx';
 
@@ -16,7 +17,15 @@ const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2);
 // 3D canvas: the camera sits exactly at the seat, the viewer drags / swipes / uses arrow keys to look around.
 // Concert mode: `show` is a ref whose .current() returns the scripted light state each frame (or null),
 // `camera="orbit"` flies the camera slowly around the front of the stage instead of sitting at the seat.
-const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, crowd, label, effects, wheelZoom = true, show, camera: camMode = 'seat' }, ref) {
+const Venue3D = forwardRef(function Venue3D({
+  venue: venueIn, event, zones: zonesIn, seats: seatsIn, seat: seatIn, crowd, label, effects, wheelZoom = true, show, camera: camMode = 'seat',
+}, ref) {
+  // Some stage sets place the audience more precisely than the 2D seatmap artwork
+  const { venue, zones, seats } = useMemo(() => {
+    const plain = { venue: venueIn, zones: zonesIn, seats: seatsIn };
+    return venueIn.set === 'volcano' ? volcanoPlan(plain) : plain;
+  }, [venueIn, zonesIn, seatsIn]);
+  const seat = useMemo(() => (seats === seatsIn ? seatIn : seats.find((s) => s.id === seatIn.id) || seatIn), [seats, seatsIn, seatIn]);
   const mountRef = useRef(null);
   const rig = useRef({ yawOff: 0, pitchOff: 0, goTo: null, resetAt: 0 });
   const sceneRef = useRef(null);
