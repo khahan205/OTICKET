@@ -14,7 +14,9 @@ const RESET_MS = 500;
 const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2);
 
 // 3D canvas: the camera sits exactly at the seat, the viewer drags / swipes / uses arrow keys to look around.
-const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, crowd, label, effects, wheelZoom = true }, ref) {
+// Concert mode: `show` is a ref whose .current() returns the scripted light state each frame (or null),
+// `camera="orbit"` flies the camera slowly around the front of the stage instead of sitting at the seat.
+const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, crowd, label, effects, wheelZoom = true, show, camera: camMode = 'seat' }, ref) {
   const mountRef = useRef(null);
   const rig = useRef({ yawOff: 0, pitchOff: 0, goTo: null, resetAt: 0 });
   const sceneRef = useRef(null);
@@ -24,6 +26,8 @@ const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, 
   crowdRef.current = crowd;
   const effectsRef = useRef(effects);
   effectsRef.current = effects;
+  const modeRef = useRef(camMode);
+  modeRef.current = camMode;
   const [status, setStatus] = useState('loading'); // loading | ready | unsupported
 
   useImperativeHandle(ref, () => ({
@@ -137,11 +141,37 @@ const Venue3D = forwardRef(function Venue3D({ venue, event, zones, seats, seat, 
     el.addEventListener('keydown', onKey);
 
     const clock = new THREE.Clock();
+    const info = built.stageInfo;
+    const focus = new THREE.Vector3(info.x, info.y + 2.5, info.z);
+    // far enough to see the whole stage, never past the back of the hall
+    const orbitR = clamp(Math.max(info.width * 1.1, (info.backZ - focus.z) * 0.5), 14, Math.max(14, info.backZ - focus.z - 2));
+    let wasOrbit = false;
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
       if (document.hidden) return;
-      built.update(clock.getElapsedTime());
+      const t = clock.getElapsedTime();
+      const state = show?.current?.() || null;
+      built.setShow(state);
+      built.update(t);
+      // Bloom swells with the energy of the show and kicks on the beat
+      bloom.strength = state ? 0.45 + state.level * 0.25 + state.beat * 0.12 : 0.7;
+      if (modeRef.current === 'orbit') {
+        // Slow cinematic sweep in front of the stage; dragging shifts the angle
+        if (!wasOrbit) { r.yawOff = 0; r.pitchOff = 0; wasOrbit = true; }
+        const a = Math.sin(t * 0.07) * 0.95 - r.yawOff * 0.8;
+        // portrait phones see less width, so step back a little
+        const rad = Math.min(orbitR * (camera.aspect < 1 ? 1.3 : 1), info.backZ - focus.z - 2) * (0.85 + 0.15 * Math.sin(t * 0.05));
+        const x = clamp(focus.x + Math.sin(a) * rad, -info.halfW + 1.5, info.halfW - 1.5);
+        const z = Math.min(focus.z + Math.cos(a) * rad, info.backZ - 1);
+        r.pitchOff = clamp(r.pitchOff, -0.6, 3);
+        const y = clamp(info.y + 7 + 3 * Math.sin(t * 0.11) + r.pitchOff * 6, info.y + 3, info.outdoor ? 40 : info.roofY - 1.5);
+        camera.position.set(x, y, z);
+        camera.lookAt(focus);
+        composer.render();
+        return;
+      }
+      if (wasOrbit) { wasOrbit = false; r.yawOff = 0; r.pitchOff = 0; }
       if (tween) {
         const p = Math.min(1, (performance.now() - tween.start) / TWEEN_MS);
         const k = ease(p);

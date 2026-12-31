@@ -174,6 +174,7 @@ function Hero({ ev }) {
         <div className="reveal mt-8 flex flex-wrap items-center justify-center gap-3" style={{ '--d': '0.4s' }}>
           {action}
           <ArrowPill to={`/su-kien/${next.slug}/xem-thu`}>{tx('Xem thử Seatmap 3D')}</ArrowPill>
+          <ArrowPill to={`/su-kien/${next.slug}/concert-3d`}>{tx('Xem concert 3D')}</ArrowPill>
           <FavoriteButton eventId={ev.id} initial={ev.is_favorite} />
         </div>
       </div>

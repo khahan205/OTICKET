@@ -29,6 +29,7 @@ import { VinylLoader } from './components/Concert.jsx';
 import useScrollReveal from './lib/useScrollReveal.js';
 // The 3D page is heavy (three.js), so it is only loaded when the user opens it
 const View3D = lazy(() => import('./pages/View3D.jsx'));
+const Concert3D = lazy(() => import('./pages/Concert3D.jsx'));
 
 function ComingSoon({ title }) {
   return (
@@ -87,10 +88,13 @@ export default function App() {
   };
 
   // 3D preview: full screen, without sidebar and header
-  if (/^\/su-kien\/[^/]+\/xem-thu$/.test(pathname)) {
+  if (/^\/su-kien\/[^/]+\/(xem-thu|concert-3d)$/.test(pathname)) {
     return (
       <Suspense fallback={<div className="fixed inset-0 z-50 flex items-center justify-center bg-black text-white">{tx('Đang tải cảnh 3D…')}</div>}>
-        <Routes><Route path="/su-kien/:key/xem-thu" element={<View3D />} /></Routes>
+        <Routes>
+          <Route path="/su-kien/:key/xem-thu" element={<View3D />} />
+          <Route path="/su-kien/:key/concert-3d" element={<Concert3D />} />
+        </Routes>
       </Suspense>
     );
   }

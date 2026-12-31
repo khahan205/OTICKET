@@ -290,8 +290,9 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   const midZ = (frontZ + backZ) / 2;
 
   // ---- Lighting ----
-  scene.add(new THREE.AmbientLight(theme.ambient[0], theme.ambient[1]));
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x1b0d1a, 0.5));
+  const ambient = new THREE.AmbientLight(theme.ambient[0], theme.ambient[1]);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x1b0d1a, 0.5);
+  scene.add(ambient, hemi);
   const washL = new THREE.PointLight(theme.wash[0], 260, 60, 1.6);
   washL.position.set(sx - stage.width * 0.3, stage.height + 5, 4);
   const washR = new THREE.PointLight(theme.wash[1], 200, 60, 1.6);
@@ -595,10 +596,11 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     g.position.set(fx, trussY - 0.2, fz);
     const geo = new THREE.ConeGeometry(club ? 1.2 : 1.9, 40, 24, 1, true);
     geo.translate(0, -20, 0); // cone tip at the fixture, widening downward
-    g.add(new THREE.Mesh(geo, glowMat(theme.beamColors[i % theme.beamColors.length], theater ? 0.06 : 0.075)));
+    const cone = new THREE.Mesh(geo, glowMat(theme.beamColors[i % theme.beamColors.length], theater ? 0.06 : 0.075));
+    g.add(cone);
     g.add(box(0.5, 0.5, 0.5, 0x15151a, { y: 0.1 }));
     scene.add(g);
-    beams.push({ g, phase: i * 1.3, fx });
+    beams.push({ g, phase: i * 1.3, fx, mat: cone.material, base: cone.material.opacity, color0: cone.material.color.clone() });
   }
 
   // ---- Followspots from the back of the hall tracking the lead performer ----
@@ -738,6 +740,8 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
 
   // Effects toggled from the UI
   const fx = { sticks: true, show: true };
+  let show = null;   // scripted concert state (see setShow)
+  let stickBoost = 1; // lightstick brightness from the scripted concert
   const stickColor = new THREE.Color(STICK_COLORS[0].hex);
 
   function layoutPeople(mode, viewerId) {
@@ -820,7 +824,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
         sticks.pos[k * 3] = tip.x;
         sticks.pos[k * 3 + 1] = tip.y;
         sticks.pos[k * 3 + 2] = tip.z;
-        const b = reducedMotion ? 1 : 0.5 + 0.5 * Math.max(0, Math.sin(t * 2.2 - p.z * 0.16));
+        const b = Math.min(1.6, (reducedMotion ? 1 : 0.5 + 0.5 * Math.max(0, Math.sin(t * 2.2 - p.z * 0.16))) * stickBoost);
         sticks.colors[k * 3] = stickColor.r * b;
         sticks.colors[k * 3 + 1] = stickColor.g * b;
         sticks.colors[k * 3 + 2] = stickColor.b * b;
@@ -835,6 +839,22 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     sticks.flush();
   }
   layoutPeople(crowd, viewerSeatId);
+
+  // ---- Scripted concert (concertShow.js): null = the normal looping show ----
+  // { level 0..1 (overall energy), beat 0..1 (flash on the beat), speed (movement), tint (THREE.Color or null),
+  //   lasers, sparks, fireworks, strobe (booleans) }
+  let moveT = 0; // movement clock; runs faster when the show speeds up
+  const base = { ambient: ambient.intensity, hemi: hemi.intensity };
+  function setShow(next) {
+    const had = show;
+    show = next;
+    if (!show && had) { // back to the normal show: restore the lights
+      for (const b of beams) { b.mat.opacity = b.base; b.mat.color.copy(b.color0); b.g.visible = true; }
+      ambient.intensity = base.ambient;
+      hemi.intensity = base.hemi;
+      stickBoost = 1;
+    }
+  }
 
   function setEffects(next) {
     Object.assign(fx, next);
@@ -855,7 +875,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   const gold = new THREE.Color(0xffc46b);
 
   function updateSparks(dt, t) {
-    const active = fx.show && !reducedMotion && t % 11 < 2.6;
+    const active = fx.show && !reducedMotion && (show ? show.sparks : t % 11 < 2.6);
     for (let i = 0; i < SPARK_N; i += 1) {
       const j = i * 3;
       if (sAge[i] >= sLife[i]) {
@@ -881,7 +901,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   }
 
   function updateFireworks(dt) {
-    const active = fx.show && !reducedMotion;
+    const active = fx.show && !reducedMotion && (show ? show.fireworks : true);
     bursts.forEach((b, bi) => {
       const o = bi * FP;
       b.timer -= dt;
@@ -934,15 +954,32 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     const dt = Math.min(0.05, Math.max(0, t - lastT));
     lastT = t;
     const sway = reducedMotion ? 0 : 1;
-    for (const b of beams) {
-      const tx = b.fx * 0.5 + Math.sin(t * 0.7 + b.phase) * (club ? 5 : 9) * sway;
-      const tz = reach + Math.cos(t * 0.5 + b.phase * 1.7) * (club ? 4 : 9) * sway;
+    moveT += dt * (show ? show.speed : 1);
+    const mt = show ? moveT : t;
+    const level = show ? show.level : 1;
+    const flash = show && !reducedMotion ? show.beat : 0;
+    for (const [i, b] of beams.entries()) {
+      const tx = b.fx * 0.5 + Math.sin(mt * 0.7 + b.phase) * (club ? 5 : 9) * sway;
+      const tz = reach + Math.cos(mt * 0.5 + b.phase * 1.7) * (club ? 4 : 9) * sway;
       dir.set(tx - b.g.position.x, -b.g.position.y, tz - b.g.position.z).normalize();
       b.g.quaternion.setFromUnitVectors(down, dir);
+      if (show) {
+        b.g.visible = level > 0.04;
+        b.mat.opacity = b.base * Math.min(theater ? 0.9 : 1.6, level * 1.15 * (1 + flash * 0.5));
+        if (show.tint && i % 2 === 0) b.mat.color.copy(show.tint); else b.mat.color.copy(b.color0);
+      }
     }
     const pulse = reducedMotion ? 1 : 0.85 + Math.sin(t * 5) * 0.15;
-    washL.intensity = 260 * pulse;
-    washR.intensity = 200 * (2 - pulse);
+    const strobe = show?.strobe && !reducedMotion ? (Math.floor(t * 14) % 2 ? 1.25 : 0.35) : 1;
+    // a theater is small and warm: keep its peaks gentler so the room does not wash out
+    const gain = show ? Math.min(theater ? 0.8 : 2, (0.15 + level * 0.85) * (1 + flash * 0.35) * strobe) : 1;
+    washL.intensity = 260 * pulse * gain;
+    washR.intensity = 200 * (2 - pulse) * gain;
+    if (show) {
+      ambient.intensity = base.ambient * (0.18 + 0.82 * level);
+      hemi.intensity = base.hemi * (0.18 + 0.82 * level);
+      stickBoost = (0.55 + 0.45 * level) * (1 + flash * 0.3);
+    }
     if (!reducedMotion && led.texture && t - lastLed > 0.1) { led.draw(t); for (const c of castleAnim) c.draw(t); lastLed = t; }
     if (!reducedMotion && frame % 2 === 0) placePeople(t);
     if (!reducedMotion) for (const [o, speed] of spin) o.rotation.y = t * speed;
@@ -950,9 +987,10 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     // Performers
     if (!reducedMotion) {
       performers.forEach((p, i) => {
-        if (p === lead && !club) p.mesh.position.x = sx + Math.sin(t * 0.22) * stage.width * 0.22;
-        else p.mesh.position.x = p.x + Math.sin(t * 1.5 + i) * 0.15;
-        p.mesh.position.y = stage.height + 0.95 + Math.abs(Math.sin(t * 3 + i)) * 0.06;
+        if (p === lead && !club) p.mesh.position.x = sx + Math.sin(mt * 0.22) * stage.width * 0.22;
+        else p.mesh.position.x = p.x + Math.sin(mt * 1.5 + i) * 0.15;
+        // jumps get bigger with the energy of the show
+        p.mesh.position.y = stage.height + 0.95 + Math.abs(Math.sin(mt * 3 + i)) * (show ? 0.06 + level * 0.22 : 0.06);
       });
     }
     // Followspots track the lead performer
@@ -966,13 +1004,13 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
 
     // Lasers: fan out and in, switching on and off with the music
     if (theme.lasers) {
-      lasers.visible = fx.show && (reducedMotion || Math.sin(t * 0.45) > -0.35);
+      lasers.visible = fx.show && (show ? show.lasers : reducedMotion || Math.sin(t * 0.45) > -0.35);
       if (lasers.visible) {
-        const open = reducedMotion ? 0.7 : 0.55 + 0.45 * Math.sin(t * 0.7);
+        const open = reducedMotion ? 0.7 : 0.55 + 0.45 * Math.sin(mt * 0.7);
         lasers.children.forEach((m, i) => {
           const k = theme.lasers > 1 ? i / (theme.lasers - 1) - 0.5 : 0;
-          m.rotation.y = k * 1.3 * open + (reducedMotion ? 0 : Math.sin(t * 0.35) * 0.3);
-          m.rotation.x = (club ? 0.08 : 0.05) + (reducedMotion ? 0 : Math.sin(t * 0.9 + i * 0.6) * 0.05);
+          m.rotation.y = k * 1.3 * open + (reducedMotion ? 0 : Math.sin(mt * 0.35) * 0.3);
+          m.rotation.x = (club ? 0.08 : 0.05) + (reducedMotion ? 0 : Math.sin(mt * 0.9 + i * 0.6) * 0.05);
         });
       }
     }
@@ -1151,5 +1189,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     }
   }
 
-  return { scene, update, dispose, setCrowd: layoutPeople, setEffects };
+  // Where the stage is and how big the hall is, for the cinematic camera of the concert mode
+  const stageInfo = { x: sx, y: stage.height, z: -stage.depth / 2, width: stage.width, depth: stage.depth, backZ, halfW, roofY, outdoor, club };
+  return { scene, update, dispose, setCrowd: layoutPeople, setEffects, setShow, stageInfo };
 }
