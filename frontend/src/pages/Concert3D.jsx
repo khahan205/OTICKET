@@ -21,7 +21,7 @@ function shapeBox(el, { w, h }, width) {
   const fw = Math.max(width, height * (16 / 9)), fh = fw * (9 / 16);
   Object.assign(f.style, { position: 'absolute', maxWidth: 'none', width: `${fw}px`, height: `${fh}px`, left: `${(width - fw) / 2}px`, top: `${(height - fh) / 2}px` });
 }
-const PRE_SHOW = { idle: true, level: 0.22, speed: 0.3, beat: 0, lasers: false, sparks: false, fireworks: false, strobe: false, tint: null };
+const PRE_SHOW = { idle: true, level: 0.22, speed: 0.3, beat: 0, lasers: false, sparks: false, flames: null, step: 0, fireworks: 0, strobe: false, tint: null };
 const songKey = (slug) => `oticket.concert.song.${slug}`;
 
 // Load the official YouTube IFrame Player API once
@@ -39,7 +39,7 @@ function loadYouTube() {
   return ytReady;
 }
 
-// Scripted 3D concert: lights, lasers, cold sparks and fireworks follow a show timeline stretched over the song.
+// Scripted 3D concert: lights, lasers, flames and fireworks follow a show timeline stretched over the song.
 const LEAD = 6; // seconds a copy of the video loads ahead before it joins the main one
 export default function Concert3D() {
   const { key } = useParams();
@@ -117,7 +117,7 @@ export default function Concert3D() {
     const { time, duration } = now();
     const at = showAt(time, duration, bpmRef.current);
     const st = { ...at.state, video: videoId, part: tx(PART_NAMES[at.index]) };
-    return phaseRef.current === 'paused' ? { ...st, beat: 0, speed: st.speed * 0.3, strobe: false } : st;
+    return phaseRef.current === 'paused' ? { ...st, beat: 0, speed: st.speed * 0.3, sparks: false, flames: null, fireworks: 0, strobe: false } : st;
   };
 
   const room = useRef(6); // how many copies the connection can carry, see the copies below
@@ -406,7 +406,7 @@ export default function Concert3D() {
       ))}
       <Venue3D venue={data.venue} event={data.event} zones={data.zones} seats={seats} seat={seat} crowd="full" effects={effects}
         show={showRef} camera={cam} videoRef={boxes} onScreens={setScreens} wheelZoom={cam === 'seat'}
-        label={tx('Concert 3D {title}. Ánh sáng, laser và pháo hoa chạy theo kịch bản của show.', { title: data.event.title })} />
+        label={tx('Concert 3D {title}. Ánh sáng, laser, phun lửa và pháo hoa chạy theo kịch bản của show.', { title: data.event.title })} />
 
       {/* Top left: event + current part */}
       <div className={`${panel} absolute left-4 top-4 max-w-[calc(100%-8.5rem)] items-center gap-3 p-2.5 pr-5 md:left-8 md:top-6 md:max-w-[calc(100%-34rem)] ${bare ? 'hidden' : 'flex'}`}>
@@ -487,16 +487,21 @@ export default function Concert3D() {
               <input type="number" min="60" max="200" value={bpm} onChange={(e) => setBpm(Math.min(200, Math.max(60, Number(e.target.value) || DEFAULT_BPM)))}
                 className="w-14 bg-transparent tabular-nums outline-none" aria-label={tx('Nhịp bài hát (BPM)')} />
             </label>
-            <div role="group" aria-label={tx('Lightstick của khán giả')} className="flex items-center gap-1.5">
+            <div role="group" aria-label={tx('Lightstick của khán giả')} className="flex flex-wrap items-center gap-1.5">
               {STICK_COLORS.map((c) => {
-                const on = effects.stickColor === c.hex;
+                const on = !effects.auto && effects.stickColor === c.hex;
                 return (
                   <button key={c.hex} type="button" aria-pressed={on} aria-label={tx('Lightstick màu {name}', { name: c.name })} title={c.name}
-                    onClick={() => setEffects((e) => ({ ...e, sticks: true, stickColor: c.hex }))}
+                    onClick={() => setEffects((e) => ({ ...e, sticks: true, auto: false, stickColor: c.hex }))}
                     className={`h-7 w-7 rounded-full border-2 focus-visible:outline-2 focus-visible:outline-white ${on ? 'border-white' : 'border-white/20'}`}
                     style={{ background: c.hex, boxShadow: on ? `0 0 12px ${c.hex}` : 'none' }} />
                 );
               })}
+              <button type="button" aria-pressed={Boolean(effects.auto)} title={tx('Màu đèn sân khấu và lightstick tự chuyển đổi')}
+                onClick={() => setEffects((e) => ({ ...e, sticks: true, auto: !e.auto }))}
+                className={`ml-1 h-11 rounded-full border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-white ${effects.auto ? 'border-white bg-white text-black' : 'border-white/25 hover:bg-white/15'}`}>
+                {tx('Tự đổi màu')}
+              </button>
             </div>
           </div>
         </div>

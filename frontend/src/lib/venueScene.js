@@ -5,6 +5,7 @@ import { convexHull, inflate } from './geometry.js';
 import { BACKSTAGE, buildVolcano } from './volcanoStage.js';
 import { buildDoll } from './dollPerformer.js';
 import { CAPACITY, buildCrowdFill } from './crowdFill.js';
+import { buildPyro } from './pyro.js';
 import { personScale } from './viewRig.js';
 
 // Builds the venue's 3D scene from seatmap data. No DOM needed (except canvas drawings: LED screen, glow).
@@ -30,19 +31,19 @@ const rnd = (n) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Ma
 const THEMES = {
   arena: {
     bg: 0x07050a, fog: 0.013, ambient: [0xb9b9cc, 0.9], wash: [BRAND, NEON], beams: 8, beamColors: [BRAND, 0xffffff, NEON, BRAND],
-    lasers: 6, laserColors: [NEON], sparks: true, fireworks: false, haze: 1, hazeColor: 0x7aa08c, sticks: 0.75,
+    lasers: 6, laserColors: [NEON], sparks: true, haze: 1, hazeColor: 0x7aa08c, sticks: 0.75,
   },
   theater: {
     bg: 0x0c0605, fog: 0.012, ambient: [0xffd8b0, 0.8], wash: [GOLD, WARM], beams: 4, beamColors: [WARM, 0xffffff, GOLD, WARM],
-    lasers: 0, laserColors: [], sparks: false, fireworks: false, haze: 0.45, hazeColor: 0xb08a70, sticks: 0.15,
+    lasers: 0, laserColors: [], sparks: false, haze: 0.45, hazeColor: 0xb08a70, sticks: 0.15,
   },
   outdoor: {
     bg: 0x04060c, fog: 0.007, ambient: [0xa9b8d8, 0.8], wash: [BRAND, NEON], beams: 10, beamColors: [BRAND, 0xffffff, NEON, CYAN],
-    lasers: 8, laserColors: [NEON, CYAN], sparks: true, fireworks: true, haze: 0.8, hazeColor: 0x7aa08c, sticks: 0.7,
+    lasers: 8, laserColors: [NEON, CYAN], sparks: true, haze: 0.8, hazeColor: 0x7aa08c, sticks: 0.7,
   },
   club: {
     bg: 0x040406, fog: 0.02, ambient: [0x9fb4c8, 0.6], wash: [CYAN, NEON], beams: 6, beamColors: [NEON, CYAN, 0xffffff, BRAND],
-    lasers: 10, laserColors: [NEON, CYAN], sparks: false, fireworks: false, haze: 1.5, hazeColor: 0x6aa0a0, sticks: 0.35,
+    lasers: 10, laserColors: [NEON, CYAN], sparks: false, haze: 1.5, hazeColor: 0x6aa0a0, sticks: 0.35,
   },
 };
 
@@ -822,14 +823,20 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   const sparkZ = volcano ? 7.8 : -0.4;
   if (SPARK_N) scene.add(sparks.pts);
 
-  // ---- Fireworks (outdoor) ----
-  const FB = theme.fireworks ? 6 : 0;
-  const FP = 80;
-  const fw = particles(Math.max(1, FB * FP), 1.5, glow);
-  const fv = new Float32Array(FB * FP * 3);
-  const fwColors = [NEON, 0xffffff, GOLD, CYAN, 0xffd166, BRAND].map((c) => new THREE.Color(c));
-  const bursts = Array.from({ length: FB }, (_, i) => ({ state: 'wait', timer: 0.5 + i * 0.9, x: 0, y: 0, z: 0, top: 0, color: fwColors[0] }));
-  if (FB) scene.add(fw.pts);
+  // ---- Flame jets and fireworks (not for plays) ----
+  // Indoors the shells are small and burst under the roof, in front of the set; outdoors they fill the sky behind the stage
+  const pyroW = volcano ? 38 : stage.width;
+  const room = roofY - stage.height;
+  const pyro = theater ? null : buildPyro({
+    // the middle stays free so the flames never hide the main screen
+    jets: (club ? [-0.46, 0.46] : [-0.46, -0.35, -0.25, 0.25, 0.35, 0.46]).map((k) => ({ x: sx + k * pyroW, y: stage.height + 0.05, z: sparkZ - 0.5 })),
+    tall: club ? 2.2 : Math.min(volcano ? 12 : 7, room * 0.5),
+    sky: outdoor
+      ? { x: sx, y0: 32, y1: 52, z0: -stage.depth - 50, z1: -stage.depth - 28, spread: Math.max(45, stage.width * 0.8), radius: 17, ground: 2 }
+      : { x: sx, y0: stage.height + room * 0.6, y1: stage.height + room * 0.78, z0: -1, z1: 2, spread: stage.width * 0.5, radius: Math.min(5, room * 0.2), ground: stage.height },
+    colors: castle ? [LILAC, 0xf0abfc, 0xffffff, 0x8b5cf6, 0xffd166] : volcano ? [0xff4a2a, 0xffc46b, 0xffffff, 0xff8a3a, 0xffe08a] : [NEON, 0xffffff, GOLD, CYAN, 0xff5fa2],
+  });
+  if (pyro) scene.add(pyro.group);
 
   // ---- Seats + stand risers (one riser per seat as high as the seat, rotated to the zone's facing) ----
   const tmp = new THREE.Object3D();
@@ -901,8 +908,12 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
   const skin = [0xe0b79a, 0xc99573, 0xf0cdb4, 0x9a6b4d, 0xd8a98a];
 
   // Effects toggled from the UI
-  const fx = { sticks: true, show: true };
+  const fx = { sticks: true, show: true, auto: false };
   let show = null;   // scripted concert state (see setShow)
+  // Automatic colors: the lightsticks and the stage lights move through the palette together, two colors apart
+  const AUTO_COLORS = [0x39ff7a, 0x38bdf8, 0xa78bfa, 0xff4fa3, 0xf87171, 0xfacc15].map((c) => new THREE.Color(c));
+  const lightColor = new THREE.Color(AUTO_COLORS[2]);
+  const washColors = [washL.color.clone(), washR.color.clone()];
   let stickBoost = 1; // lightstick brightness from the scripted concert
   const stickColor = new THREE.Color(STICK_COLORS[0].hex);
 
@@ -1037,7 +1048,7 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
 
   // ---- Scripted concert (concertShow.js): null = the normal looping show ----
   // { level 0..1 (overall energy), beat 0..1 (flash on the beat), speed (movement), tint (THREE.Color or null),
-  //   lasers, sparks, fireworks, strobe (booleans) }
+  //   lasers, sparks, strobe (booleans), flames (null | 'all' | 'wave'), step (beat number), fireworks (shells per second) }
   let moveT = 0; // movement clock; runs faster when the show speeds up
   const base = { ambient: ambient.intensity, hemi: hemi.intensity };
   function setShow(next) {
@@ -1053,7 +1064,12 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
 
   function setEffects(next) {
     Object.assign(fx, next);
-    if (next.stickColor) stickColor.set(next.stickColor);
+    if (next.stickColor && !fx.auto) stickColor.set(next.stickColor);
+    if (!fx.auto) { // back to the colors of the venue
+      for (const b of beams) b.mat.color.copy(b.color0);
+      washL.color.copy(washColors[0]);
+      washR.color.copy(washColors[1]);
+    }
     sticks.pts.visible = fx.sticks;
     haze.visible = fx.show;
     if (!fx.show) lasers.visible = false;
@@ -1095,55 +1111,6 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     sparks.flush();
   }
 
-  function updateFireworks(dt) {
-    const active = fx.show && !reducedMotion && (show ? show.fireworks : true);
-    bursts.forEach((b, bi) => {
-      const o = bi * FP;
-      b.timer -= dt;
-      if (b.state === 'wait') {
-        if (b.timer > 0 || !active) return;
-        b.state = 'rise';
-        b.timer = 1.1;
-        b.x = sx + (Math.random() - 0.5) * Math.max(120, stage.width * 3);
-        b.z = -stage.depth - 25 - Math.random() * 50;
-        b.top = 40 + Math.random() * 30;
-        b.color = fwColors[Math.floor(Math.random() * fwColors.length)];
-      }
-      if (b.state === 'rise') {
-        const p = Math.min(1, 1 - b.timer / 1.1);
-        fw.pos.set([b.x, b.top * Math.sqrt(p), b.z], o * 3);
-        fw.colors.set([0.7, 0.6, 0.4], o * 3);
-        if (b.timer <= 0) {
-          b.state = 'burst';
-          b.timer = 2.6;
-          for (let i = 0; i < FP; i += 1) {
-            const j = (o + i) * 3;
-            const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u), sp = 10 + Math.random() * 5;
-            fv[j] = r * Math.cos(a) * sp; fv[j + 1] = u * sp; fv[j + 2] = r * Math.sin(a) * sp;
-            fw.pos.set([b.x, b.top, b.z], j);
-          }
-        }
-        return;
-      }
-      // Exploding: particles fly out, fall slowly and fade
-      const fade = Math.max(0, b.timer / 2.6) ** 1.5;
-      for (let i = 0; i < FP; i += 1) {
-        const j = (o + i) * 3;
-        fv[j + 1] -= 3.5 * dt;
-        const drag = 1 - 0.9 * dt;
-        fv[j] *= drag; fv[j + 1] *= drag; fv[j + 2] *= drag;
-        fw.pos[j] += fv[j] * dt; fw.pos[j + 1] += fv[j + 1] * dt; fw.pos[j + 2] += fv[j + 2] * dt;
-        fw.colors[j] = b.color.r * fade; fw.colors[j + 1] = b.color.g * fade; fw.colors[j + 2] = b.color.b * fade;
-      }
-      if (b.timer <= 0) {
-        b.state = 'wait';
-        b.timer = 0.3 + Math.random() * 2.5;
-        for (let i = 0; i < FP; i += 1) fw.pos[(o + i) * 3 + 1] = -1000;
-      }
-    });
-    fw.flush();
-  }
-
   function update(t) {
     frame += 1;
     const dt = Math.min(0.05, Math.max(0, t - lastT));
@@ -1151,6 +1118,16 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     const sway = reducedMotion ? 0 : 1;
     moveT += dt * (show ? show.speed : 1);
     const mt = show ? moveT : t;
+    if (fx.auto) { // a new pair of colors every 8 beats (4 seconds without a show)
+      const n = Math.floor(show && !show.idle ? show.step / 8 : t / 4) % AUTO_COLORS.length;
+      const k = 1 - Math.exp(-dt * 3);
+      stickColor.lerp(AUTO_COLORS[n], k);
+      lightColor.lerp(AUTO_COLORS[(n + 2) % AUTO_COLORS.length], k);
+      washL.color.copy(lightColor);
+      washR.color.copy(stickColor);
+      if (show) show = { ...show, tint: lightColor };
+      if (reducedMotion && frame % 15 === 0) placePeople(t);
+    }
     const level = show ? show.level : 1;
     const flash = show && !reducedMotion ? show.beat : 0;
     for (const [i, b] of beams.entries()) {
@@ -1163,11 +1140,15 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
         b.mat.opacity = b.base * Math.min(theater ? 0.9 : 1.6, level * 1.15 * (1 + flash * 0.5));
         if (show.tint && i % 2 === 0) b.mat.color.copy(show.tint); else b.mat.color.copy(b.color0);
       }
+      if (fx.auto) b.mat.color.copy(i % 2 ? stickColor : lightColor);
     }
+    // the seat preview keeps a few quiet fireworks over open-air stages
+    const heat = pyro && !reducedMotion ? pyro.update(t, dt, !fx.show ? {} : show
+      ? { flames: show.flames, step: show.step, rate: show.fireworks } : { rate: outdoor ? 0.7 : 0 }) : 0;
     const pulse = reducedMotion ? 1 : 0.85 + Math.sin(t * 5) * 0.15;
     const strobe = show?.strobe && !reducedMotion ? (Math.floor(t * 14) % 2 ? 1.25 : 0.35) : 1;
     // a theater is small and warm: keep its peaks gentler so the room does not wash out
-    const gain = show ? Math.min(theater ? 0.8 : 2, (0.15 + level * 0.85) * (1 + flash * 0.35) * strobe) : 1;
+    const gain = show ? Math.min(theater ? 0.8 : 2, (0.15 + level * 0.85) * (1 + flash * 0.35) * strobe) + heat * 0.15 : 1;
     washL.intensity = 260 * pulse * gain;
     washR.intensity = 200 * (2 - pulse) * gain;
     if (show) {
@@ -1218,7 +1199,6 @@ export function buildVenueScene({ venue, event, zones, seats, crowd = 'full', vi
     // Drifting haze
     if (!reducedMotion && haze.visible) haze.children.forEach((s, i) => { s.position.x = s.userData.x0 + Math.sin(t * 0.06 + i) * 2.5; });
     if (SPARK_N) updateSparks(dt, t);
-    if (FB) updateFireworks(dt);
   }
 
   function dispose() {

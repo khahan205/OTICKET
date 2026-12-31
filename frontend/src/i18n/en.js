@@ -973,7 +973,7 @@ export default {
   "Không phát được video này. Hãy kiểm tra lại đường link.": "This video cannot be played. Please check the link.",
   "Không tải được trình phát YouTube. Show vẫn chạy với nhịp có sẵn.": "Could not load the YouTube player. The show still runs on the built-in beat.",
   "Đường link YouTube chưa đúng. Ví dụ: https://www.youtube.com/watch?v=...": "That YouTube link is not valid. Example: https://www.youtube.com/watch?v=...",
-  "Concert 3D {title}. Ánh sáng, laser và pháo hoa chạy theo kịch bản của show.": "3D concert {title}. Lights, lasers and fireworks follow the show's script.",
+  "Concert 3D {title}. Ánh sáng, laser, phun lửa và pháo hoa chạy theo kịch bản của show.": "3D concert {title}. Lights, lasers, flames and fireworks follow the show's script.",
   "Lưu": "Save",
   "Thao tác không hợp lệ": "Invalid action",
   "Đưa video về góc": "Move video to the corner",
@@ -984,4 +984,6 @@ export default {
   "Hiện điều khiển": "Show controls",
   "Chỉ chiếu LED giữa": "Center screen only",
   "Chiếu lên tất cả LED": "Show on all screens",
+  "Tự đổi màu": "Auto colors",
+  "Màu đèn sân khấu và lightstick tự chuyển đổi": "Stage lights and lightsticks change color on their own",
 };

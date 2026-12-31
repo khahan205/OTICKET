@@ -149,14 +149,19 @@ export default function View3D() {
         <div role="group" aria-label={tx('Lightstick của khán giả')} className={`${panel} flex flex-wrap items-center justify-center gap-2 px-3 py-2`}>
           <span className="text-sm font-semibold">Lightstick</span>
           {STICK_COLORS.map((c) => {
-            const on = effects.sticks && effects.stickColor === c.hex;
+            const on = effects.sticks && !effects.auto && effects.stickColor === c.hex;
             return (
               <button key={c.hex} type="button" aria-pressed={on} aria-label={tx('Lightstick màu {name}', { name: c.name })} title={c.name}
-                onClick={() => setEffects((e) => ({ ...e, sticks: true, stickColor: c.hex }))}
+                onClick={() => setEffects((e) => ({ ...e, sticks: true, auto: false, stickColor: c.hex }))}
                 className={`h-9 w-9 rounded-full border-2 focus-visible:outline-2 focus-visible:outline-white ${on ? 'border-white scale-110' : 'border-white/20'}`}
                 style={{ background: c.hex, boxShadow: on ? `0 0 14px ${c.hex}` : 'none' }} />
             );
           })}
+          <button type="button" aria-pressed={Boolean(effects.auto)} title={tx('Màu đèn sân khấu và lightstick tự chuyển đổi')}
+            onClick={() => setEffects((e) => ({ ...e, sticks: true, auto: !e.auto }))}
+            className={`h-9 rounded-lg border px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white ${effects.auto ? 'border-brand' : 'border-white/25'}`}>
+            {tx('Tự đổi màu')}
+          </button>
           <button type="button" aria-pressed={!effects.sticks} onClick={() => setEffects((e) => ({ ...e, sticks: !e.sticks }))}
             className="h-9 rounded-lg border border-white/25 px-3 text-sm font-semibold hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white">
             {effects.sticks ? tx('Tắt') : tx('Bật')}

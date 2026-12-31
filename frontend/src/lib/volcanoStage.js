@@ -421,7 +421,7 @@ export function buildVolcano({ scene, glow, led, addScreen }) {
   const update = (t, show) => {
     const live = Boolean(show && !show.idle);
     const k = show ? 0.35 + show.level * 0.65 + show.beat * 0.5 : 1;
-    whiteMat.color.copy(white).multiplyScalar(Math.min(1.3, k));
+    whiteMat.color.copy(white).multiplyScalar(Math.min(0.88, k)); // under the bloom limit: the deck edge would blind the front rows
     redMat.color.copy(red).multiplyScalar(Math.min(1.5, k));
     whitePts.material.opacity = Math.min(1, 0.75 * k);
     redPts.material.opacity = Math.min(1, 0.8 * k);
